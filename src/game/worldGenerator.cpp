@@ -76,17 +76,14 @@ void generateWorld(MapGame &mapGame, int seed) {
     for (size_t y = 0; y < h; ++y) {
       Block b{};
 
-      if (y > grassHeight) {
+      if (y > grassHeight)
         b.type = Block::dirt;
-      }
 
-      if (y == grassHeight) {
+      if (y == grassHeight)
         b.type = Block::grassBlock;
-      }
 
-      if (y >= stoneHeight) {
+      if (y >= stoneHeight)
         b.type = getRandomChance(rng, 0.01f) ? Block::gold : Block::stone;
-      }
 
       mapGame.getBlockUnsafe(x, y) = b;
     }
