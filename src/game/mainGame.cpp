@@ -38,7 +38,7 @@ bool gameInit() {
   generateWorld(gamedata.mapGame, 1234);
 
   // Camera
-  gamedata.camera.target = {0, 0};
+  gamedata.camera.target = {240, 40};
   gamedata.camera.zoom = 100;
   gamedata.camera.rotation = 0;
 
@@ -236,7 +236,7 @@ bool gameUpdate() {
 
   ImGui::Begin("Game Control");
 
-  ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 50);
+  ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
 
   ImGui::End();
 
