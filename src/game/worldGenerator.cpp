@@ -1,3 +1,4 @@
+#include "randomGen.hpp"
 #include <blocks.hpp>
 #include <worldGenerator.hpp>
 
@@ -34,7 +35,26 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
   return noise;
 }
 
-// TODO: Make a dessert biome
+void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, std::ranlux24_base &rng) {
+  constexpr int maxSizeBiome = 210;
+  int startDesert = getRandomInt(rng, 10, w - maxSizeBiome);
+  int endDesert = startDesert + getRandomInt(rng, 100, maxSizeBiome);
+
+  if (endDesert > w)
+    endDesert = w;
+  for (int x = startDesert; x < endDesert; x++) {
+    for (int y = 0; y < h; y++) {
+      Block *b = &(mapGame.getBlockUnsafe(x, y));
+
+      if (b->type == Block::grassBlock || b->type == Block::dirt)
+        b->type = Block::sand;
+
+      if (b->type == Block::stone || b->type == Block::gold)
+        b->type = Block::sandStone;
+    }
+  }
+}
+
 void generateWorld(MapGame &mapGame, int seed) {
   constexpr size_t w = 900;
   constexpr size_t h = 500;
@@ -49,6 +69,7 @@ void generateWorld(MapGame &mapGame, int seed) {
   float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, w);
   float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, w);
 
+  // Dirt stone and hill var
   constexpr int dirtOffStart = 2;
   constexpr int dirtOffEnd = 35;
 
@@ -69,20 +90,20 @@ void generateWorld(MapGame &mapGame, int seed) {
     grassHeight = stoneHeight - grassHeight - hillHeight;
 
     for (size_t y = 0; y < h; ++y) {
-      Block b{};
+      Block *b = &(mapGame.getBlockUnsafe(x, y));
 
       if (y > grassHeight)
-        b.type = Block::dirt;
+        b->type = Block::dirt;
 
       if (y == grassHeight)
-        b.type = Block::grassBlock;
+        b->type = Block::grassBlock;
 
       if (y >= stoneHeight)
-        b.type = getRandomChance(rng, 0.01f) ? Block::gold : Block::stone;
-
-      mapGame.getBlockUnsafe(x, y) = b;
+        b->type = getRandomChance(rng, 0.01f) ? Block::gold : Block::stone;
     }
   }
+
+  makeDesertBiome(mapGame, w, h, rng);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
