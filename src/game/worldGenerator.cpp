@@ -26,6 +26,11 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
 
   noise = FastNoiseSIMD::GetEmptySet(w);
   noiseGenerator->FillNoiseSet(noise, 0, 0, 0, w, 1, 1);
+
+  // convert the range from [-1, 1] to [0, 1]
+  for (int i = 0; i < w; i++)
+    noise[i] = (noise[i] + 1) / 2;
+
   return noise;
 }
 
@@ -43,14 +48,6 @@ void generateWorld(MapGame &mapGame, int seed) {
   float *stoneNoise = simplexFractalmaker(seed, 4, 0.002f, w);
   float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, w);
   float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, w);
-
-  // convert the range from [-1, 1] to [0, 1]
-  for (int i = 0; i < w; i++) {
-    dirtNoise[i] = (dirtNoise[i] + 1) / 2;
-    stoneNoise[i] = (stoneNoise[i] + 1) / 2;
-    hillNoise[i] = (hillNoise[i] + 1) / 2;
-    maskNoise[i] = (maskNoise[i] + 1) / 2;
-  }
 
   constexpr int dirtOffStart = 2;
   constexpr int dirtOffEnd = 35;
