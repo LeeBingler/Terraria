@@ -13,8 +13,9 @@ static auto smoothstep = [](float a, float b, float v) {
   return t * t * (3.0f - 2.0f * t);
 };
 
-static void simplexFractalmaker(int &seed, int octave, float frequency, size_t w, float **noise) {
+static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t w) {
   std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
+  float *noise;
 
   noiseGenerator->SetSeed(seed++);
 
@@ -23,10 +24,12 @@ static void simplexFractalmaker(int &seed, int octave, float frequency, size_t w
   noiseGenerator->SetFractalOctaves(octave);
   noiseGenerator->SetFrequency(frequency);
 
-  *noise = FastNoiseSIMD::GetEmptySet(w);
-  noiseGenerator->FillNoiseSet(*noise, 0, 0, 0, w, 1, 1);
+  noise = FastNoiseSIMD::GetEmptySet(w);
+  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, w, 1, 1);
+  return noise;
 }
 
+// TODO: Make a dessert biome
 void generateWorld(MapGame &mapGame, int seed) {
   constexpr size_t w = 900;
   constexpr size_t h = 500;
@@ -36,15 +39,10 @@ void generateWorld(MapGame &mapGame, int seed) {
   mapGame.create(w, h);
 
   // Generate Noise
-  float *dirtNoise;
-  float *stoneNoise;
-  float *hillNoise;
-  float *maskNoise;
-
-  simplexFractalmaker(seed, 1, 0.002f, w, &dirtNoise);
-  simplexFractalmaker(seed, 4, 0.002f, w, &stoneNoise);
-  simplexFractalmaker(seed, 3, 0.015f, w, &hillNoise);
-  simplexFractalmaker(seed, 1, 0.004f, w, &maskNoise);
+  float *dirtNoise = simplexFractalmaker(seed, 1, 0.002f, w);
+  float *stoneNoise = simplexFractalmaker(seed, 4, 0.002f, w);
+  float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, w);
+  float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, w);
 
   // convert the range from [-1, 1] to [0, 1]
   for (int i = 0; i < w; i++) {
