@@ -35,21 +35,37 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
   return noise;
 }
 
-void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, std::ranlux24_base &rng) {
-  constexpr int maxSizeBiome = 210;
+void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, std::ranlux24_base &rng,
+                     const int &stoneHeight) {
+  const int maxSizeBiome = w / 5;
+  const int minSizeBiome = w / 8;
+
   int startDesert = getRandomInt(rng, 10, w - maxSizeBiome);
-  int endDesert = startDesert + getRandomInt(rng, 100, maxSizeBiome);
+  int endDesert = startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome);
 
   if (endDesert > w)
     endDesert = w;
+
+  const int midDesert = (startDesert + endDesert) / 2;
+  const int midWidthDesert = (endDesert - startDesert) / 2;
+  const int desertStoneEnd = (endDesert - startDesert) + stoneHeight;
+
+  int distFromCenter;
+  float desertDistance;
+  int triangleStoneY;
+
   for (int x = startDesert; x < endDesert; x++) {
+    distFromCenter = std::abs(x - midDesert);
+    desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
+    triangleStoneY = stoneHeight + desertDistance * desertStoneEnd;
+
     for (int y = 0; y < h; y++) {
       Block *b = &(mapGame.getBlockUnsafe(x, y));
 
       if (b->type == Block::grassBlock || b->type == Block::dirt)
         b->type = Block::sand;
 
-      if (b->type == Block::stone || b->type == Block::gold)
+      if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
         b->type = Block::sandStone;
     }
   }
@@ -70,11 +86,10 @@ void generateWorld(MapGame &mapGame, int seed) {
   float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, w);
 
   // Dirt stone and hill var
-  constexpr int dirtOffStart = 2;
-  constexpr int dirtOffEnd = 35;
+  constexpr int dirtOffsetStart = 2;
+  constexpr int dirtOffsetEnd = 35;
 
-  constexpr int stoneHeightStart = 80;
-  constexpr int stoneHeightEnd = 170;
+  constexpr int stoneHeight = 80;
 
   constexpr float hillThreshold = 0.5f; // higher = rarer hills
   constexpr float hillFullAt = 1.f;     // mask value where hills reach full height
@@ -84,8 +99,8 @@ void generateWorld(MapGame &mapGame, int seed) {
     float hillMask = smoothstep(hillThreshold, hillFullAt, maskNoise[x]);
     int hillHeight = hillMask * hillMaxHeight * hillNoise[x];
 
-    int stoneHeight = stoneHeightStart + (stoneHeightEnd - stoneHeightStart) * stoneNoise[x];
-    int grassHeight = dirtOffStart + (dirtOffEnd - dirtOffStart) * dirtNoise[x];
+    int currentStoneHeight = dirtOffsetEnd + stoneHeight * stoneNoise[x];
+    int grassHeight = dirtOffsetStart + (dirtOffsetEnd - dirtOffsetStart) * dirtNoise[x];
 
     grassHeight = stoneHeight - grassHeight - hillHeight;
 
@@ -98,12 +113,12 @@ void generateWorld(MapGame &mapGame, int seed) {
       if (y == grassHeight)
         b->type = Block::grassBlock;
 
-      if (y >= stoneHeight)
+      if (y >= currentStoneHeight)
         b->type = getRandomChance(rng, 0.01f) ? Block::gold : Block::stone;
     }
   }
 
-  makeDesertBiome(mapGame, w, h, rng);
+  makeDesertBiome(mapGame, w, h, rng, stoneHeight);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
