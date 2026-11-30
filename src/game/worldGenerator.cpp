@@ -1,3 +1,4 @@
+#include "mapGame.hpp"
 #include "randomGen.hpp"
 #include <blocks.hpp>
 #include <worldGenerator.hpp>
@@ -6,8 +7,6 @@
 #include <memory>
 #include <FastNoiseSIMD.h>
 #include <algorithm>
-
-static float lerp(float start, float end, float amount) { return start + amount * (end - start); }
 
 static auto smoothstep = [](float a, float b, float v) {
   float t = std::clamp((v - a) / (b - a), 0.0f, 1.0f);
@@ -35,8 +34,9 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
   return noise;
 }
 
-void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, std::ranlux24_base &rng,
+void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
                      const int &stoneHeight) {
+  std::ranlux24_base rng(seed);
   const int maxSizeBiome = w / 5;
   const int minSizeBiome = w / 8;
 
@@ -69,6 +69,41 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, std::ranlux24
         b->type = Block::sandStone;
     }
   }
+}
+
+static void makeCave(MapGame &mapGame, int &seed, const int &w, const int &h,
+                     const int &stoneHeight) {
+  const int startY = std::clamp(stoneHeight, 0, h);
+  const int noiseHeight = h - startY;
+  constexpr float caveThreshold = 0.4f;
+
+  if (noiseHeight <= 0)
+    return;
+
+  std::unique_ptr<FastNoiseSIMD> caveNoiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
+
+  // Set Generator
+  caveNoiseGenerator->SetSeed(seed++);
+  caveNoiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::PerlinFractal);
+  caveNoiseGenerator->SetFractalOctaves(3);
+  caveNoiseGenerator->SetFrequency(0.02f);
+
+  // Generate noise
+  float *caveNoise = FastNoiseSIMD::GetEmptySet(w * noiseHeight);
+  caveNoiseGenerator->FillNoiseSet(caveNoise, 0, 0, 0, noiseHeight, w, 1);
+
+  // convert the range from [-1, 1] to [0, 1]
+  for (int i = 0; i < w * noiseHeight; i++)
+    caveNoise[i] = (caveNoise[i] + 1) / 2;
+
+  // Make cave
+  for (int y = 0; y < noiseHeight; y++)
+    for (int x = 0; x < w; x++)
+
+      if (caveNoise[x + y * w] < caveThreshold)
+        mapGame.getBlockUnsafe(x, y + startY).type = Block::air;
+
+  FastNoiseSIMD::FreeNoiseSet(caveNoise);
 }
 
 void generateWorld(MapGame &mapGame, int seed) {
@@ -118,7 +153,8 @@ void generateWorld(MapGame &mapGame, int seed) {
     }
   }
 
-  makeDesertBiome(mapGame, w, h, rng, stoneHeight);
+  makeDesertBiome(mapGame, w, h, seed, stoneHeight);
+  makeCave(mapGame, seed, w, h, stoneHeight);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
