@@ -36,7 +36,9 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
 
 void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
                      const int &stoneHeight) {
+
   std::ranlux24_base rng(seed);
+  const int startY = std::clamp(stoneHeight, 0, h);
   const int maxSizeBiome = w / 5;
   const int minSizeBiome = w / 8;
 
@@ -48,7 +50,7 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
 
   const int midDesert = (startDesert + endDesert) / 2;
   const int midWidthDesert = (endDesert - startDesert) / 2;
-  const int desertStoneEnd = (endDesert - startDesert) + stoneHeight;
+  const int desertStoneEnd = (endDesert - startDesert) + startY;
 
   int distFromCenter;
   float desertDistance;
@@ -57,7 +59,7 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
   for (int x = startDesert; x < endDesert; x++) {
     distFromCenter = std::abs(x - midDesert);
     desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
-    triangleStoneY = stoneHeight + desertDistance * desertStoneEnd;
+    triangleStoneY = startY + desertDistance * desertStoneEnd;
 
     for (int y = 0; y < h; y++) {
       Block *b = &(mapGame.getBlockUnsafe(x, y));
@@ -66,7 +68,7 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
         b->type = Block::sand;
 
       if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
-        b->type = Block::sandStone;
+        b->type = getRandomChance(rng, 0.02f) ? Block::gold : Block::sandStone;
     }
   }
 }
