@@ -1,6 +1,8 @@
 #include "mapGame.hpp"
 #include "randomGen.hpp"
 #include <blocks.hpp>
+#include <cstddef>
+#include <utility>
 #include <worldGenerator.hpp>
 
 #include <random>
@@ -34,19 +36,19 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
   return noise;
 }
 
-void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
+void makeDesertBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int &seed,
                      const int &stoneHeight) {
 
   std::ranlux24_base rng(seed);
-  const int startY = std::clamp(stoneHeight, 0, h);
-  const int maxSizeBiome = w / 5;
-  const int minSizeBiome = w / 8;
+  const int startY = std::clamp(stoneHeight, 0, (int)size.second);
+  const int maxSizeBiome = size.first / 5;
+  const int minSizeBiome = size.first / 8;
 
-  int startDesert = getRandomInt(rng, 10, w - maxSizeBiome);
+  int startDesert = getRandomInt(rng, 10, size.first - maxSizeBiome);
   int endDesert = startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome);
 
-  if (endDesert > w)
-    endDesert = w;
+  if (endDesert > size.first)
+    endDesert = size.first;
 
   const int midDesert = (startDesert + endDesert) / 2;
   const int midWidthDesert = (endDesert - startDesert) / 2;
@@ -61,7 +63,7 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
     desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
     triangleStoneY = startY + desertDistance * desertStoneEnd;
 
-    for (int y = 0; y < h; y++) {
+    for (int y = 0; y < size.second; y++) {
       Block *b = &(mapGame.getBlockUnsafe(x, y));
 
       if (b->type == Block::grassBlock || b->type == Block::dirt)
@@ -73,10 +75,10 @@ void makeDesertBiome(MapGame &mapGame, const int &w, const int &h, int &seed,
   }
 }
 
-static void makeCave(MapGame &mapGame, int &seed, const int &w, const int &h,
+static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
                      const int &stoneHeight) {
-  const int startY = std::clamp(stoneHeight, 0, h);
-  const int noiseHeight = h - startY;
+  const int startY = std::clamp(stoneHeight, 0, (int)size.second);
+  const int noiseHeight = size.second - startY;
   constexpr float caveThreshold = 0.4f;
 
   if (noiseHeight <= 0)
@@ -91,36 +93,35 @@ static void makeCave(MapGame &mapGame, int &seed, const int &w, const int &h,
   caveNoiseGenerator->SetFrequency(0.02f);
 
   // Generate noise
-  float *caveNoise = FastNoiseSIMD::GetEmptySet(w * noiseHeight);
-  caveNoiseGenerator->FillNoiseSet(caveNoise, 0, 0, 0, noiseHeight, w, 1);
+  float *caveNoise = FastNoiseSIMD::GetEmptySet(size.first * noiseHeight);
+  caveNoiseGenerator->FillNoiseSet(caveNoise, 0, 0, 0, noiseHeight, size.first, 1);
 
   // convert the range from [-1, 1] to [0, 1]
-  for (int i = 0; i < w * noiseHeight; i++)
+  for (int i = 0; i < size.first * noiseHeight; i++)
     caveNoise[i] = (caveNoise[i] + 1) / 2;
 
   // Make cave
   for (int y = 0; y < noiseHeight; y++)
-    for (int x = 0; x < w; x++)
+    for (int x = 0; x < size.first; x++)
 
-      if (caveNoise[x + y * w] < caveThreshold)
+      if (caveNoise[x + y * size.first] < caveThreshold)
         mapGame.getBlockUnsafe(x, y + startY).type = Block::air;
 
   FastNoiseSIMD::FreeNoiseSet(caveNoise);
 }
 
 void generateWorld(MapGame &mapGame, int seed) {
-  constexpr size_t w = 900;
-  constexpr size_t h = 500;
+  constexpr std::pair<size_t, size_t> size = {900, 500};
   std::ranlux24_base rng(seed);
 
   // Create empty map
-  mapGame.create(w, h);
+  mapGame.create(size.first, size.second);
 
   // Generate Noise
-  float *dirtNoise = simplexFractalmaker(seed, 1, 0.002f, w);
-  float *stoneNoise = simplexFractalmaker(seed, 4, 0.002f, w);
-  float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, w);
-  float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, w);
+  float *dirtNoise = simplexFractalmaker(seed, 1, 0.002f, size.first);
+  float *stoneNoise = simplexFractalmaker(seed, 4, 0.002f, size.first);
+  float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, size.first);
+  float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, size.first);
 
   // Dirt stone and hill var
   constexpr int dirtOffsetStart = 2;
@@ -132,7 +133,7 @@ void generateWorld(MapGame &mapGame, int seed) {
   constexpr float hillFullAt = 1.f;     // mask value where hills reach full height
   constexpr int hillMaxHeight = 100;
 
-  for (size_t x = 0; x < w; ++x) {
+  for (size_t x = 0; x < size.first; ++x) {
     float hillMask = smoothstep(hillThreshold, hillFullAt, maskNoise[x]);
     int hillHeight = hillMask * hillMaxHeight * hillNoise[x];
 
@@ -141,7 +142,7 @@ void generateWorld(MapGame &mapGame, int seed) {
 
     grassHeight = stoneHeight - grassHeight - hillHeight;
 
-    for (size_t y = 0; y < h; ++y) {
+    for (size_t y = 0; y < size.second; ++y) {
       Block *b = &(mapGame.getBlockUnsafe(x, y));
 
       if (y > grassHeight)
@@ -155,8 +156,8 @@ void generateWorld(MapGame &mapGame, int seed) {
     }
   }
 
-  makeDesertBiome(mapGame, w, h, seed, stoneHeight);
-  makeCave(mapGame, seed, w, h, stoneHeight);
+  makeDesertBiome(mapGame, size, seed, stoneHeight);
+  makeCave(mapGame, seed, size, stoneHeight);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
