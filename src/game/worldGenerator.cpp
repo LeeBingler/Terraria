@@ -98,7 +98,6 @@ void makeDesertBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int
   }
 }
 
-// TODO: Make perlin worms by yourself
 static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
                      const int &stoneHeight) {
   const int startY = std::clamp(stoneHeight, 0, (int)size.second) + 10;
@@ -145,8 +144,29 @@ static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t,
                                 getRandomInt(rng, stoneHeight, size.second)};
   const int radiusWorms = getRandomInt(rng, 5, 10);
   const int length = getRandomInt(rng, 20, 50);
+  const int speed = getRandomInt(rng, 1, 4);
+
+  const float maxTurnRate = 0.15f;
+  double currentAngle = 1.57;
+
+  // Set noise generator
+  std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
+  noiseGenerator->SetSeed(seed++);
+
+  noiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::PerlinFractal);
+
+  noiseGenerator->SetFractalOctaves(1);
+  noiseGenerator->SetFrequency(0.02f);
+
+  // Generate Noise
+  float *noise = FastNoiseSIMD::GetEmptySet(size.first * size.second);
+  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, size.second, size.first, 1);
 
   for (int i = 0; i < length; i++) {
+    currentAngle += noise[i] * maxTurnRate;
+
+    pos.first += std::cos(currentAngle) * speed;
+    pos.second += std::sin(currentAngle) * speed;
 
     carvePerlinWorms(mapGame, pos, radiusWorms);
   }
