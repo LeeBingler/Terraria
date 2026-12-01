@@ -1,6 +1,7 @@
 #include "mapGame.hpp"
 #include "randomGen.hpp"
 #include <blocks.hpp>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 #include <worldGenerator.hpp>
@@ -15,7 +16,7 @@ static auto smoothstep = [](float a, float b, float v) {
   return t * t * (3.0f - 2.0f * t);
 };
 
-static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t w) {
+static float *simplexFractal1Dmaker(int &seed, int octave, float frequency, size_t w) {
   std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
   float *noise;
 
@@ -31,6 +32,28 @@ static float *simplexFractalmaker(int &seed, int octave, float frequency, size_t
 
   // convert the range from [-1, 1] to [0, 1]
   for (int i = 0; i < w; i++)
+    noise[i] = (noise[i] + 1) / 2;
+
+  return noise;
+}
+
+static float *simplexPerlin2Dmaker(int &seed, int octave, float frequency,
+                                   std::pair<size_t, size_t> size) {
+  std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
+  float *noise;
+
+  noiseGenerator->SetSeed(seed++);
+
+  noiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::PerlinFractal);
+
+  noiseGenerator->SetFractalOctaves(octave);
+  noiseGenerator->SetFrequency(frequency);
+
+  noise = FastNoiseSIMD::GetEmptySet(size.first * size.second);
+  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, size.second, size.first, 1);
+
+  // convert the range from [-1, 1] to [0, 1]
+  for (int i = 0; i < size.first * size.second; i++)
     noise[i] = (noise[i] + 1) / 2;
 
   return noise;
@@ -75,9 +98,10 @@ void makeDesertBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int
   }
 }
 
+// TODO: Make perlin worms by yourself
 static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
                      const int &stoneHeight) {
-  const int startY = std::clamp(stoneHeight, 0, (int)size.second);
+  const int startY = std::clamp(stoneHeight, 0, (int)size.second) + 10;
   const int noiseHeight = size.second - startY;
   constexpr float caveThreshold = 0.4f;
 
@@ -86,19 +110,8 @@ static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t
 
   std::unique_ptr<FastNoiseSIMD> caveNoiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
 
-  // Set Generator
-  caveNoiseGenerator->SetSeed(seed++);
-  caveNoiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::PerlinFractal);
-  caveNoiseGenerator->SetFractalOctaves(3);
-  caveNoiseGenerator->SetFrequency(0.02f);
-
   // Generate noise
-  float *caveNoise = FastNoiseSIMD::GetEmptySet(size.first * noiseHeight);
-  caveNoiseGenerator->FillNoiseSet(caveNoise, 0, 0, 0, noiseHeight, size.first, 1);
-
-  // convert the range from [-1, 1] to [0, 1]
-  for (int i = 0; i < size.first * noiseHeight; i++)
-    caveNoise[i] = (caveNoise[i] + 1) / 2;
+  float *caveNoise = simplexPerlin2Dmaker(seed, 3, 0.02f, {size.first, noiseHeight});
 
   // Make cave
   for (int y = 0; y < noiseHeight; y++)
@@ -110,6 +123,35 @@ static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t
   FastNoiseSIMD::FreeNoiseSet(caveNoise);
 }
 
+static void carvePerlinWorms(MapGame &mapGame, std::pair<size_t, size_t> &pos,
+                             const int &radiusWorms) {
+
+  for (int x = -radiusWorms; x < radiusWorms; x++) {
+    for (int y = -radiusWorms; y < radiusWorms; y++) {
+      float distance = std::sqrt(x * x + y * y);
+
+      Block *b = mapGame.getBlock(x + pos.first, y + pos.second);
+      if (b && distance < radiusWorms)
+        b->type = Block::rubyBlock;
+    }
+  }
+}
+
+static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
+                            const int &stoneHeight) {
+  std::ranlux24_base rng(seed);
+
+  std::pair<size_t, size_t> pos{getRandomInt(rng, 0, size.first),
+                                getRandomInt(rng, stoneHeight, size.second)};
+  const int radiusWorms = getRandomInt(rng, 5, 10);
+  const int length = getRandomInt(rng, 20, 50);
+
+  for (int i = 0; i < length; i++) {
+
+    carvePerlinWorms(mapGame, pos, radiusWorms);
+  }
+}
+
 void generateWorld(MapGame &mapGame, int seed) {
   constexpr std::pair<size_t, size_t> size = {900, 500};
   std::ranlux24_base rng(seed);
@@ -118,19 +160,19 @@ void generateWorld(MapGame &mapGame, int seed) {
   mapGame.create(size.first, size.second);
 
   // Generate Noise
-  float *dirtNoise = simplexFractalmaker(seed, 1, 0.002f, size.first);
-  float *stoneNoise = simplexFractalmaker(seed, 4, 0.002f, size.first);
-  float *hillNoise = simplexFractalmaker(seed, 3, 0.015f, size.first);
-  float *maskNoise = simplexFractalmaker(seed, 1, 0.004f, size.first);
+  float *dirtNoise = simplexFractal1Dmaker(seed, 1, 0.002f, size.first);
+  float *stoneNoise = simplexFractal1Dmaker(seed, 4, 0.002f, size.first);
+  float *hillNoise = simplexFractal1Dmaker(seed, 3, 0.015f, size.first);
+  float *maskNoise = simplexFractal1Dmaker(seed, 1, 0.004f, size.first);
 
   // Dirt stone and hill var
   constexpr int dirtOffsetStart = 2;
   constexpr int dirtOffsetEnd = 35;
 
-  constexpr int stoneHeight = 80;
+  constexpr int stoneHeight = 90;
 
   constexpr float hillThreshold = 0.5f; // higher = rarer hills
-  constexpr float hillFullAt = 1.f;     // mask value where hills reach full height
+  constexpr float hillFullAt = .8f;     // mask value where hills reach full height
   constexpr int hillMaxHeight = 100;
 
   for (size_t x = 0; x < size.first; ++x) {
@@ -158,12 +200,11 @@ void generateWorld(MapGame &mapGame, int seed) {
 
   makeDesertBiome(mapGame, size, seed, stoneHeight);
   makeCave(mapGame, seed, size, stoneHeight);
+  makePerlinWorms(mapGame, seed, size, stoneHeight);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
   FastNoiseSIMD::FreeNoiseSet(stoneNoise);
   FastNoiseSIMD::FreeNoiseSet(hillNoise);
   FastNoiseSIMD::FreeNoiseSet(maskNoise);
-
-  return;
 }
