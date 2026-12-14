@@ -137,14 +137,8 @@ static void carvePerlinWorms(MapGame &mapGame, std::pair<size_t, size_t> &pos,
 }
 
 static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
-                            const int &stoneHeight) {
+                            const int &stoneHeight, const int nbWorms) {
   std::ranlux24_base rng(seed++);
-
-  std::pair<size_t, size_t> pos{getRandomInt(rng, 0, size.first),
-                                getRandomInt(rng, stoneHeight, size.second)};
-  const int radiusWorms = getRandomInt(rng, 5, 10);
-  const int length = getRandomInt(rng, 30, 60);
-  const int speed = getRandomInt(rng, 2, 5);
 
   const float maxTurnRate = 0.3f;
   double currentAngle = getRandomFloat(rng, 0.01, 2.0);
@@ -162,14 +156,30 @@ static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t,
   float *noise = FastNoiseSIMD::GetEmptySet(size.first * size.second);
   noiseGenerator->FillNoiseSet(noise, 0, 0, 0, size.second, size.first, 1);
 
-  for (int i = 0; i < length; i++) {
-    currentAngle += noise[i] * maxTurnRate;
+  std::pair<size_t, size_t> pos;
+  int radiusWorms;
+  int length;
+  int speed;
 
-    pos.first += std::cos(currentAngle) * speed;
-    pos.second += std::sin(currentAngle) * speed;
+  for (int nb = 0; nb < nbWorms; nb++) {
 
-    carvePerlinWorms(mapGame, pos, radiusWorms);
+    pos.first = getRandomInt(rng, 0, size.first);
+    pos.second = getRandomInt(rng, stoneHeight, size.second);
+    radiusWorms = getRandomInt(rng, 5, 10);
+    length = getRandomInt(rng, 30, 60);
+    speed = getRandomInt(rng, 2, 5);
+
+    for (int i = 0; i < length; i++) {
+      currentAngle += noise[i] * maxTurnRate;
+
+      pos.first += std::cos(currentAngle) * speed;
+      pos.second += std::sin(currentAngle) * speed;
+
+      carvePerlinWorms(mapGame, pos, radiusWorms);
+    }
   }
+
+  FastNoiseSIMD::FreeNoiseSet(noise);
 }
 
 void generateWorld(MapGame &mapGame, int seed) {
@@ -220,9 +230,9 @@ void generateWorld(MapGame &mapGame, int seed) {
 
   makeDesertBiome(mapGame, size, seed, stoneHeight);
   makeCave(mapGame, seed, size, stoneHeight);
-  for (int i = 0; i < 10; i++) {
-    makePerlinWorms(mapGame, seed, size, stoneHeight);
-  }
+
+  const int nbPerlinWorms = getRandomInt(rng, 10, 20);
+  makePerlinWorms(mapGame, seed, size, stoneHeight, nbPerlinWorms);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
