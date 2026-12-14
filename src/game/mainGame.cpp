@@ -22,6 +22,7 @@ struct GameData {
 
   Camera2D camera;
   float cameraSpeed = 1;
+  bool showImGUI = true;
 
   MapGame mapGame;
 } gamedata;
@@ -61,6 +62,9 @@ void handleCameraMovement(double deltatime) {
 
 void handleMouseUpdateBlock(int blockX, int blockY) {
 
+  if (!gamedata.showImGUI)
+    return;
+
   if (IsMouseButtonDown(MOUSE_LEFT_BUTTON)) {
     auto block = gamedata.mapGame.getBlock(blockX, blockY);
 
@@ -75,6 +79,11 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
 
   if (IsMouseButtonDown(MOUSE_RIGHT_BUTTON)) {
     Block *block = {};
+
+    if (gamedata.blockType < 0)
+      gamedata.blockType = 0;
+    if (gamedata.blockType >= Block::BLOCKS_COUNT)
+      gamedata.blockType = Block::BLOCKS_COUNT - 1;
 
     if (gamedata.blockType < Block::BLOCK_BACKGROUND)
       block = gamedata.mapGame.getBlock(blockX, blockY);
@@ -105,6 +114,10 @@ void handleKeyboardBlock() {
     gamedata.blockType = Block::copper;
   if (IsKeyDown(KEY_EIGHT))
     gamedata.blockType = Block::clay;
+
+  // GUI
+  if (IsKeyDown(KEY_F11))
+    gamedata.showImGUI = !gamedata.showImGUI;
 }
 
 void drawMap() {
@@ -234,11 +247,15 @@ bool gameUpdate() {
       assetManager.frame, {0, 0, (float)assetManager.frame.width, (float)assetManager.frame.height},
       {(float)blockX, (float)blockY, gamedata.blockSize, gamedata.blockSize}, {}, 0, WHITE);
 
-  ImGui::Begin("Game Control");
+  if (gamedata.showImGUI) {
+    ImGui::Begin("Game Control");
+    ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
 
-  ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
+    ImGui::Separator();
+    ImGui::InputInt("Selected block", &gamedata.blockType);
 
-  ImGui::End();
+    ImGui::End();
+  }
 
   EndMode2D();
 
