@@ -131,23 +131,23 @@ static void carvePerlinWorms(MapGame &mapGame, std::pair<size_t, size_t> &pos,
 
       Block *b = mapGame.getBlock(x + pos.first, y + pos.second);
       if (b && distance < radiusWorms)
-        b->type = Block::rubyBlock;
+        b->type = Block::air;
     }
   }
 }
 
 static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
                             const int &stoneHeight) {
-  std::ranlux24_base rng(seed);
+  std::ranlux24_base rng(seed++);
 
   std::pair<size_t, size_t> pos{getRandomInt(rng, 0, size.first),
                                 getRandomInt(rng, stoneHeight, size.second)};
   const int radiusWorms = getRandomInt(rng, 5, 10);
-  const int length = getRandomInt(rng, 20, 50);
-  const int speed = getRandomInt(rng, 1, 4);
+  const int length = getRandomInt(rng, 30, 60);
+  const int speed = getRandomInt(rng, 2, 5);
 
-  const float maxTurnRate = 0.15f;
-  double currentAngle = 1.57;
+  const float maxTurnRate = 0.3f;
+  double currentAngle = getRandomFloat(rng, 0.01, 2.0);
 
   // Set noise generator
   std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
@@ -220,7 +220,9 @@ void generateWorld(MapGame &mapGame, int seed) {
 
   makeDesertBiome(mapGame, size, seed, stoneHeight);
   makeCave(mapGame, seed, size, stoneHeight);
-  makePerlinWorms(mapGame, seed, size, stoneHeight);
+  for (int i = 0; i < 10; i++) {
+    makePerlinWorms(mapGame, seed, size, stoneHeight);
+  }
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
