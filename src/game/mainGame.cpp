@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <mainGame.hpp>
 #include <mapGame.hpp>
 #include <assetsManager.hpp>
@@ -253,6 +254,26 @@ bool gameUpdate() {
 
     ImGui::Separator();
     ImGui::InputInt("Selected block", &gamedata.blockType);
+
+    for (int i = 0; i < Block::BLOCKS_COUNT; i++) {
+      auto atlas = getTextureAtlas(i, 0, 32, 32);
+      atlas.x /= assetManager.blockTextures.width;
+      atlas.width /= assetManager.blockTextures.width;
+      atlas.y /= assetManager.blockTextures.height;
+      atlas.height /= assetManager.blockTextures.height;
+
+      ImGui::PushID(i);
+
+      ImTextureID tex = (ImTextureID)(intptr_t)assetManager.blockTextures.id;
+
+      if (ImGui::ImageButton(tex, {35, 35}, {atlas.x, atlas.y},
+                             {atlas.x + atlas.width, atlas.y + atlas.height}))
+        gamedata.blockType = i;
+
+      ImGui::PopID();
+      if (i % 10 != 0)
+        ImGui::SameLine();
+    }
 
     ImGui::End();
   }
