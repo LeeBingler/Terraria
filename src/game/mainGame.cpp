@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 #include <mainGame.hpp>
 #include <mapGame.hpp>
@@ -93,6 +94,18 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
 
     if (block)
       block->type = gamedata.blockType;
+  }
+
+  if (IsMouseButtonDown(MOUSE_MIDDLE_BUTTON)) {
+    Block *block = nullptr;
+
+    if (gamedata.blockType < Block::BLOCK_BACKGROUND)
+      block = gamedata.mapGame.getBlock(blockX, blockY);
+    else
+      block = gamedata.mapGame.getBlockBg(blockX, blockY);
+
+    if (block)
+      gamedata.blockType = block->type;
   }
 }
 
@@ -243,7 +256,6 @@ bool gameUpdate() {
 
   drawMap();
 
-  // TODO: Take a block from the world to your hand by wheel clikcing
   // Draw the seleted block on mouse position
   DrawTexturePro(assetManager.blockTextures, getTextureAtlas(gamedata.blockType, 0, 32, 32),
                  {(float)blockX, (float)blockY, gamedata.blockSize, gamedata.blockSize}, {}, 0,
