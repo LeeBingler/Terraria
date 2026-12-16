@@ -109,25 +109,6 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
 }
 
 void handleKeyboardBlock() {
-  if (IsKeyDown(KEY_ZERO))
-    gamedata.blockType = Block::air;
-  if (IsKeyDown(KEY_ONE))
-    gamedata.blockType = Block::woodLog;
-  if (IsKeyDown(KEY_TWO))
-    gamedata.blockType = Block::leaves;
-  if (IsKeyDown(KEY_THREE))
-    gamedata.blockType = Block::rubyBlockWall;
-  if (IsKeyDown(KEY_FOUR))
-    gamedata.blockType = Block::bricks;
-  if (IsKeyDown(KEY_FIVE))
-    gamedata.blockType = Block::grass;
-  if (IsKeyDown(KEY_SIX))
-    gamedata.blockType = Block::stone;
-  if (IsKeyDown(KEY_SEVEN))
-    gamedata.blockType = Block::copper;
-  if (IsKeyDown(KEY_EIGHT))
-    gamedata.blockType = Block::clay;
-
   // GUI
   if (IsKeyDown(KEY_F11))
     gamedata.showImGUI = !gamedata.showImGUI;
@@ -236,6 +217,39 @@ void drawMap() {
   }
 }
 
+void ImGUIHandler() {
+  if (!gamedata.showImGUI)
+    return;
+
+  ImGui::Begin("Game Control");
+  ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
+
+  ImGui::Separator();
+  ImGui::InputInt("Selected block", &gamedata.blockType);
+
+  for (int i = 0; i < Block::BLOCKS_COUNT; i++) {
+    auto atlas = getTextureAtlas(i, 0, 32, 32);
+    atlas.x /= assetManager.blockTextures.width;
+    atlas.width /= assetManager.blockTextures.width;
+    atlas.y /= assetManager.blockTextures.height;
+    atlas.height /= assetManager.blockTextures.height;
+
+    ImGui::PushID(i);
+
+    ImTextureID tex = (ImTextureID)(intptr_t)assetManager.blockTextures.id;
+
+    if (ImGui::ImageButton(tex, {35, 35}, {atlas.x, atlas.y},
+                           {atlas.x + atlas.width, atlas.y + atlas.height}))
+      gamedata.blockType = i;
+
+    ImGui::PopID();
+    if (i % 10 != 0)
+      ImGui::SameLine();
+  }
+
+  ImGui::End();
+}
+
 bool gameUpdate() {
   double deltatime = GetFrameTime();
   if (deltatime > 1. * 5)
@@ -260,35 +274,7 @@ bool gameUpdate() {
                  {(float)blockX, (float)blockY, gamedata.blockSize, gamedata.blockSize}, {}, 0,
                  Fade(WHITE, 0.5));
 
-  if (gamedata.showImGUI) {
-    ImGui::Begin("Game Control");
-    ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
-
-    ImGui::Separator();
-    ImGui::InputInt("Selected block", &gamedata.blockType);
-
-    for (int i = 0; i < Block::BLOCKS_COUNT; i++) {
-      auto atlas = getTextureAtlas(i, 0, 32, 32);
-      atlas.x /= assetManager.blockTextures.width;
-      atlas.width /= assetManager.blockTextures.width;
-      atlas.y /= assetManager.blockTextures.height;
-      atlas.height /= assetManager.blockTextures.height;
-
-      ImGui::PushID(i);
-
-      ImTextureID tex = (ImTextureID)(intptr_t)assetManager.blockTextures.id;
-
-      if (ImGui::ImageButton(tex, {35, 35}, {atlas.x, atlas.y},
-                             {atlas.x + atlas.width, atlas.y + atlas.height}))
-        gamedata.blockType = i;
-
-      ImGui::PopID();
-      if (i % 10 != 0)
-        ImGui::SameLine();
-    }
-
-    ImGui::End();
-  }
+  ImGUIHandler();
 
   EndMode2D();
 
