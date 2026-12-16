@@ -1,4 +1,3 @@
-#include <cstddef>
 #include <cstdint>
 #include <mainGame.hpp>
 #include <mapGame.hpp>
