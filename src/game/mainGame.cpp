@@ -232,8 +232,8 @@ bool gameUpdate() {
   gamedata.camera.offset = {GetScreenWidth() / 2.f, GetScreenHeight() / 2.f};
 
   Vector2 worldPos = GetScreenToWorld2D(GetMousePosition(), gamedata.camera);
-  int blockX = (int)floor(worldPos.x);
-  int blockY = (int)floor(worldPos.y);
+  const int blockX = (int)floor(worldPos.x);
+  const int blockY = (int)floor(worldPos.y);
 
   handleCameraMovement(deltatime);
   handleKeyboardBlock();
@@ -243,10 +243,11 @@ bool gameUpdate() {
 
   drawMap();
 
-  // Draw the frame on mouse position
-  DrawTexturePro(
-      assetManager.frame, {0, 0, (float)assetManager.frame.width, (float)assetManager.frame.height},
-      {(float)blockX, (float)blockY, gamedata.blockSize, gamedata.blockSize}, {}, 0, WHITE);
+  // TODO: Take a block from the world to your hand by wheel clikcing
+  // Draw the seleted block on mouse position
+  DrawTexturePro(assetManager.blockTextures, getTextureAtlas(gamedata.blockType, 0, 32, 32),
+                 {(float)blockX, (float)blockY, gamedata.blockSize, gamedata.blockSize}, {}, 0,
+                 Fade(WHITE, 0.5));
 
   if (gamedata.showImGUI) {
     ImGui::Begin("Game Control");
