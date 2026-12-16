@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <saveGame.hpp>
@@ -27,5 +28,49 @@ bool saveBlockDataToFile(std::vector<Block> blocks, const int w, const int h,
   f.write((const char *)blocks.data(), sizeof(Block) * blocks.size());
 
   f.close();
+  return true;
+}
+
+bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const char *filename) {
+  if (!filename || filename[0] == '\0') {
+    std::cerr << "loadBlockDataFromFile: filename Incorrect.\n";
+    return false;
+  }
+
+  blocks.clear();
+
+  std::ifstream f(filename);
+
+  if (!f.is_open()) {
+    std::cerr << "loadBlockDataFromFile: unable to open file.\n";
+    return false;
+  }
+
+  if (!f.read((char *)&w, sizeof(w)) || !f.read((char *)&h, sizeof(h))) {
+    std::cerr << "loadBlockDataFromFile: failed to read size map.\n";
+    return false;
+  }
+
+  if (w <= 0 || w > 10000 || h <= 0 || h > 10000) {
+    std::cerr << "loadBlockDataFromFile: data corrupt (bad size).\n";
+    return false;
+  }
+
+  size_t count = w * h;
+  blocks.resize(count);
+
+  if (!f.read((char *)blocks.data(), sizeof(Block) * count)) {
+    w = 0;
+    h = 0;
+    blocks.clear();
+
+    std::cerr << "loadBlockDataFromFile: failed to read blocks (read " << f.gcount() << " of "
+              << sizeof(Block) * count << " bytes).\n";
+    f.close();
+    return false;
+  }
+
+  f.close();
+
   return true;
 }
