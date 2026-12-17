@@ -67,7 +67,9 @@ void Structure::pasteIntoMap(MapGame &map, Vector2 start) {
 
   for (int y = 0; y < this->h; y++) {
     for (int x = 0; x < this->w; x++) {
-      map.getBlockUnsafe(start.x + x, start.y + y) = this->getBlockUnsafe(x, y);
+      auto b = map.getBlock(start.x + x, start.y + y);
+      if (b)
+        *b = this->getBlockUnsafe(x, y);
     }
   }
 }

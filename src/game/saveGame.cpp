@@ -1,9 +1,8 @@
-#include <cstddef>
 #include <fstream>
 #include <iostream>
 #include <saveGame.hpp>
 
-bool saveBlockDataToFile(std::vector<Block> blocks, const int w, const int h,
+bool saveBlockDataToFile(std::vector<Block> blocks, const int &w, const int &h,
                          const char *filename) {
 
   if (!filename || filename[0] == '\0') {

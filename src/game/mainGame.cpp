@@ -1,18 +1,21 @@
-#include <cstdint>
+#include <structure.hpp>
 #include <mainGame.hpp>
 #include <mapGame.hpp>
 #include <assetsManager.hpp>
 #include <blocks.hpp>
 #include <helpers.hpp>
+#include <utility>
 #include <worldGenerator.hpp>
+#include <saveGame.hpp>
 
 #include <raylib.h>
 #include <raymath.h>
-#include <iostream>
-#include <cmath>
-
 #include <imgui.h>
 #include <rlImGui.h>
+
+#include <iostream>
+#include <cmath>
+#include <cstdint>
 
 struct GameData {
   double positionX = 0;
@@ -26,6 +29,11 @@ struct GameData {
   bool showImGUI = true;
 
   MapGame mapGame;
+
+  Structure copyStructure;
+  Vector2 startSelection = {};
+  Vector2 endSelection = {};
+  char saveName[100] = {};
 } gamedata;
 
 AssetsManager assetManager;
@@ -62,7 +70,6 @@ void handleCameraMovement(double deltatime) {
 }
 
 void handleMouseUpdateBlock(int blockX, int blockY) {
-
   if (!gamedata.showImGUI)
     return;
 
@@ -105,6 +112,27 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
 
     if (block)
       gamedata.blockType = block->type;
+  }
+
+  // Structure Copy/Paste
+  if (IsKeyDown(KEY_ONE)) {
+    gamedata.startSelection = Vector2{(float)blockX, (float)blockY};
+    std::cout << "StartSelection: " << blockX << " - " << blockY << std::endl;
+  }
+
+  if (IsKeyDown(KEY_TWO)) {
+    gamedata.endSelection = Vector2{(float)blockX, (float)blockY};
+    std::cout << "EndSelection: " << blockX << " - " << blockY << std::endl;
+  }
+
+  if (gamedata.startSelection.x > gamedata.endSelection.x)
+    std::swap(gamedata.startSelection.x, gamedata.endSelection.x);
+  if (gamedata.startSelection.y > gamedata.endSelection.y)
+    std::swap(gamedata.startSelection.y, gamedata.endSelection.y);
+
+  if (IsKeyDown(KEY_THREE)) {
+    gamedata.copyStructure.pasteIntoMap(gamedata.mapGame, Vector2{(float)blockX, (float)blockY});
+    std::cout << "PASTE" << std::endl;
   }
 }
 
@@ -225,7 +253,34 @@ void ImGUIHandler() {
   ImGui::SliderFloat("Camera Speed", &gamedata.cameraSpeed, 5, 100);
 
   ImGui::Separator();
-  ImGui::InputInt("Selected block", &gamedata.blockType);
+
+  if (ImGui::Button("Copy")) {
+    gamedata.copyStructure.copyFromMap(gamedata.mapGame, gamedata.startSelection,
+                                       gamedata.endSelection);
+    std::cout << "COPY" << std::endl;
+  }
+
+  ImGui::InputText("File name", gamedata.saveName, sizeof(gamedata.saveName));
+  if (ImGui::Button("Safe to file")) {
+    std::string path = RESOURCES_PATH "structures/";
+    path += gamedata.saveName;
+    path += ".bin";
+
+    saveBlockDataToFile(gamedata.copyStructure.structureData, gamedata.copyStructure.w,
+                        gamedata.copyStructure.h, path.c_str());
+  }
+
+  if (ImGui::Button("Load from file")) {
+    std::string path = RESOURCES_PATH "structures/";
+    path += gamedata.saveName;
+    path += ".bin";
+    std::cout << path << std::endl;
+
+    loadBlockDataFromFile(gamedata.copyStructure.structureData, gamedata.copyStructure.w,
+                          gamedata.copyStructure.h, path.c_str());
+  }
+
+  ImGui::Separator();
 
   for (int i = 0; i < Block::BLOCKS_COUNT; i++) {
     auto atlas = getTextureAtlas(i, 0, 32, 32);
