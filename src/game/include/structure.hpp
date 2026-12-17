@@ -1,19 +1,19 @@
 #pragma once
+#include "raylib.h"
+#include <mapGame.hpp>
 #include <blocks.hpp>
 #include <vector>
 
-struct MapStructure {
+struct Structure {
   int w = 0;
   int h = 0;
 
-  std::vector<Block> mapData;
-  std::vector<Block> mapDataBg;
+  std::vector<Block> structureData;
 
   void create(int w, int h);
 
   Block *getBlock(int x, int y);
   Block &getBlockUnsafe(int x, int y);
 
-  Block &getBlockUnsafeBg(int x, int y);
-  Block *getBlockBg(int x, int y);
+  void copyFromMap(MapGame &mapgame, Vector2 start, Vector2 end);
 };
