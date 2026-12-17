@@ -1,4 +1,5 @@
 #include "blocks.hpp"
+#include "mapGame.hpp"
 #include "raylib.h"
 #include <algorithm>
 #include <structure.hpp>
@@ -33,7 +34,6 @@ Block *Structure::getBlock(int x, int y) {
 }
 
 void Structure::copyFromMap(MapGame &map, Vector2 start, Vector2 end) {
-
   start.x = std::clamp((int)start.x, 0, map.w - 1);
   start.y = std::clamp((int)start.y, 0, map.h - 1);
 
@@ -45,7 +45,7 @@ void Structure::copyFromMap(MapGame &map, Vector2 start, Vector2 end) {
   if (start.y > end.y)
     std::swap(start.y, end.y);
 
-  Vector2 size{end.x + start.x + 1, end.y + start.y + 1};
+  Vector2 size{end.x - start.x + 1, end.y - start.y + 1};
 
   if (size.x > map.w || size.x < 0)
     return;
@@ -57,6 +57,17 @@ void Structure::copyFromMap(MapGame &map, Vector2 start, Vector2 end) {
   for (int y = 0; y < size.y; y++) {
     for (int x = 0; x < size.x; x++) {
       this->getBlockUnsafe(x, y) = map.getBlockUnsafe(x + start.x, y + start.y);
+    }
+  }
+}
+
+void Structure::pasteIntoMap(MapGame &map, Vector2 start) {
+  start.x = std::clamp((int)start.x, 0, map.w - 1);
+  start.y = std::clamp((int)start.y, 0, map.h - 1);
+
+  for (int y = 0; y < this->h; y++) {
+    for (int x = 0; x < this->w; x++) {
+      map.getBlockUnsafe(start.x + x, start.y + y) = this->getBlockUnsafe(x, y);
     }
   }
 }

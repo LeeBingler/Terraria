@@ -16,4 +16,5 @@ struct Structure {
   Block &getBlockUnsafe(int x, int y);
 
   void copyFromMap(MapGame &mapgame, Vector2 start, Vector2 end);
+  void pasteIntoMap(MapGame &map, Vector2 start);
 };
