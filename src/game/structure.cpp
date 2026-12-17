@@ -1,5 +1,6 @@
 #include "blocks.hpp"
 #include "raylib.h"
+#include <algorithm>
 #include <structure.hpp>
 #include <assert.h>
 
@@ -32,25 +33,12 @@ Block *Structure::getBlock(int x, int y) {
 }
 
 void Structure::copyFromMap(MapGame &map, Vector2 start, Vector2 end) {
-  Block *blocks;
 
-  if (start.x > map.w)
-    start.x = map.w - 1;
-  if (start.x < 0)
-    start.x = 0;
-  if (start.y > map.h)
-    start.y = map.h - 1;
-  if (start.y < 0)
-    start.y = 0;
+  start.x = std::clamp((int)start.x, 0, map.w - 1);
+  start.y = std::clamp((int)start.y, 0, map.h - 1);
 
-  if (end.x > map.w)
-    end.x = map.w - 1;
-  if (end.x < 0)
-    end.x = 0;
-  if (end.y > map.h)
-    end.y = map.h - 1;
-  if (end.y < 0)
-    end.y = 0;
+  end.x = std::clamp((int)end.x, 0, map.w - 1);
+  end.y = std::clamp((int)end.y, 0, map.h - 1);
 
   if (start.x > end.x)
     std::swap(start.x, end.x);
