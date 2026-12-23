@@ -1,6 +1,7 @@
 #include <fstream>
 #include <iostream>
 #include <saveGame.hpp>
+#include <string>
 
 bool saveBlockDataToFile(std::vector<Block> blocks, const int &w, const int &h,
                          const char *filename) {
@@ -71,5 +72,38 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
 
   f.close();
 
+  return true;
+}
+
+bool writeEntireFile(const char *fileName, const void *data, size_t size) {
+  std::ofstream file(fileName, std::ofstream::binary);
+
+  if (!file.is_open()) {
+    std::cerr << "Unable to open file : " << fileName << ".";
+    return false;
+  }
+
+  file.write((char *)data, size);
+
+  file.close();
+
+  return true;
+}
+
+bool readEntireFile(const char *fileName, std::string &data) {
+  std::ifstream file(fileName, std::ifstream::binary);
+
+  data.clear();
+
+  if (!file.is_open()) {
+    std::cerr << "Unable to open file : " << fileName << ".";
+    return false;
+  }
+
+  std::string line;
+  while (std::getline(file, line))
+    data += line;
+
+  file.close();
   return true;
 }

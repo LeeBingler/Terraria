@@ -132,7 +132,6 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
 
   if (IsKeyDown(KEY_THREE)) {
     gamedata.copyStructure.pasteIntoMap(gamedata.mapGame, Vector2{(float)blockX, (float)blockY});
-    std::cout << "PASTE" << std::endl;
   }
 }
 
@@ -257,7 +256,6 @@ void ImGUIHandler() {
   if (ImGui::Button("Copy")) {
     gamedata.copyStructure.copyFromMap(gamedata.mapGame, gamedata.startSelection,
                                        gamedata.endSelection);
-    std::cout << "COPY" << std::endl;
   }
 
   ImGui::InputText("File name", gamedata.saveName, sizeof(gamedata.saveName));
@@ -274,7 +272,6 @@ void ImGUIHandler() {
     std::string path = RESOURCES_PATH "structures/";
     path += gamedata.saveName;
     path += ".bin";
-    std::cout << path << std::endl;
 
     loadBlockDataFromFile(gamedata.copyStructure.structureData, gamedata.copyStructure.w,
                           gamedata.copyStructure.h, path.c_str());
