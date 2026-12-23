@@ -3,7 +3,29 @@
 #include <saveGame.hpp>
 #include <string>
 
-bool saveBlockDataToFile(std::vector<Block> blocks, const int &w, const int &h,
+struct BlockSaveRepresentation1 {
+  std::uint16_t type = 0;
+  std::uint16_t variation = 0;
+  bool isBackground() { return type > Block::BLOCK_BACKGROUND; };
+
+  Block toBlock() {
+    Block b;
+    b.type = this->type;
+    b.variation = this->variation;
+    return b;
+  }
+};
+
+const int VERSION = 1;
+
+BlockSaveRepresentation1 toBlockRepresentation(Block &b) {
+  BlockSaveRepresentation1 rez;
+  rez.type = b.type;
+
+  return rez;
+}
+
+bool saveBlockDataToFile(std::vector<Block> &blocks, const int &w, const int &h,
                          const char *filename) {
 
   if (!filename || filename[0] == '\0') {
@@ -11,7 +33,7 @@ bool saveBlockDataToFile(std::vector<Block> blocks, const int &w, const int &h,
     return false;
   }
 
-  if (blocks.empty() || blocks.size() != w * h) {
+  if (blocks.size() != w * h) {
     std::cerr
         << "saveBlockDataToFile: blocks size does not match the width and height of the map.\n";
     return false;
@@ -23,9 +45,14 @@ bool saveBlockDataToFile(std::vector<Block> blocks, const int &w, const int &h,
     return false;
   }
 
+  f.write((const char *)&VERSION, sizeof(VERSION));
   f.write((const char *)&w, sizeof(w));
   f.write((const char *)&h, sizeof(h));
-  f.write((const char *)blocks.data(), sizeof(Block) * blocks.size());
+
+  for (int i = 0; i < blocks.size(); i++) {
+    auto b = toBlockRepresentation(blocks[i]);
+    f.write((const char *)&b, sizeof(b));
+  }
 
   f.close();
   return true;
@@ -46,6 +73,13 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
     return false;
   }
 
+  int readVersion = 0;
+
+  if (!f.read((char *)&readVersion, sizeof(readVersion))) {
+    std::cerr << "loadBlockDataFromFile: failed to read version of the save.\n";
+    return false;
+  }
+
   if (!f.read((char *)&w, sizeof(w)) || !f.read((char *)&h, sizeof(h))) {
     std::cerr << "loadBlockDataFromFile: failed to read size map.\n";
     return false;
@@ -59,15 +93,35 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
   size_t count = w * h;
   blocks.resize(count);
 
-  if (!f.read((char *)blocks.data(), sizeof(Block) * count)) {
+  switch (readVersion) {
+
+  case 1: {
+
+    size_t nbBlock = w * h;
+    blocks.resize(nbBlock);
+
+    for (int i = 0; i < nbBlock; i++) {
+      BlockSaveRepresentation1 read;
+
+      if (!f.read((char *)&read, sizeof(read))) {
+        w = 0;
+        h = 0;
+        f.close();
+        return false;
+      }
+
+      blocks[i] = read.toBlock();
+    }
+
+    break;
+  }
+
+  default: {
     w = 0;
     h = 0;
-    blocks.clear();
-
-    std::cerr << "loadBlockDataFromFile: failed to read blocks (read " << f.gcount() << " of "
-              << sizeof(Block) * count << " bytes).\n";
     f.close();
     return false;
+  }
   }
 
   f.close();
