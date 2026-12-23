@@ -73,20 +73,23 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
     return false;
   }
 
-  int readVersion = 0;
+  int readVersion = 1;
 
   if (!f.read((char *)&readVersion, sizeof(readVersion))) {
     std::cerr << "loadBlockDataFromFile: failed to read version of the save.\n";
+    w = h = 0;
     return false;
   }
 
   if (!f.read((char *)&w, sizeof(w)) || !f.read((char *)&h, sizeof(h))) {
     std::cerr << "loadBlockDataFromFile: failed to read size map.\n";
+    w = h = 0;
     return false;
   }
 
   if (w <= 0 || w > 10000 || h <= 0 || h > 10000) {
     std::cerr << "loadBlockDataFromFile: data corrupt (bad size).\n";
+    w = h = 0;
     return false;
   }
 
@@ -104,8 +107,7 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
       BlockSaveRepresentation1 read;
 
       if (!f.read((char *)&read, sizeof(read))) {
-        w = 0;
-        h = 0;
+        w = h = 0;
         f.close();
         return false;
       }
@@ -117,8 +119,7 @@ bool loadBlockDataFromFile(std::vector<Block> &blocks, int &w, int &h, const cha
   }
 
   default: {
-    w = 0;
-    h = 0;
+    w = h = 0;
     f.close();
     return false;
   }
