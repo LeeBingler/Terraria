@@ -1,3 +1,4 @@
+#include <mapGame.hpp>
 #include <randomGen.hpp>
 #include <blocks.hpp>
 #include <memory>
@@ -11,12 +12,6 @@
 #include <cstddef>
 #include <utility>
 #include <random>
-#include <algorithm>
-
-static auto smoothstep = [](float a, float b, float v) {
-  float t = std::clamp((v - a) / (b - a), 0.0f, 1.0f);
-  return t * t * (3.0f - 2.0f * t);
-};
 
 static float *simplexFractal1Dmaker(int &seed, int octave, float frequency, size_t w) {
   std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
@@ -39,38 +34,37 @@ static float *simplexFractal1Dmaker(int &seed, int octave, float frequency, size
   return noise;
 }
 
-void generateWorld(MapGame &mapGame, int seed) {
-  constexpr std::pair<size_t, size_t> size = {900, 500};
-  std::ranlux24_base rng(seed);
-
-  // Create empty map
-  mapGame.create(size.first, size.second);
-
-  // Generate Noise
-  float *dirtNoise = simplexFractal1Dmaker(seed, 1, 0.002f, size.first);
-  float *stoneNoise = simplexFractal1Dmaker(seed, 4, 0.002f, size.first);
-  float *hillNoise = simplexFractal1Dmaker(seed, 3, 0.015f, size.first);
-  float *maskNoise = simplexFractal1Dmaker(seed, 1, 0.004f, size.first);
-
-  // Dirt stone and hill var
-  constexpr int dirtOffsetStart = 2;
-  constexpr int dirtOffsetEnd = 35;
-
-  constexpr int stoneHeight = 90;
-
-  constexpr float hillThreshold = 0.5f; // higher = rarer hills
-  constexpr float hillFullAt = .8f;     // mask value where hills reach full height
-  constexpr int hillMaxHeight = 100;
+bool makeHills(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> &size,
+               const int &grassHeight) {
+  std::ranlux24_base rng(seed++);
+  float *dirtNoise = simplexFractal1Dmaker(seed, 4, 0.002f, size.first);
+  const int hillMaxSize = grassHeight / 3;
+  int height = grassHeight;
 
   for (size_t x = 0; x < size.first; ++x) {
-    float hillMask = smoothstep(hillThreshold, hillFullAt, maskNoise[x]);
-    int hillHeight = hillMask * hillMaxHeight * hillNoise[x];
+    height = grassHeight - hillMaxSize * dirtNoise[x];
 
-    int currentStoneHeight = dirtOffsetEnd + stoneHeight * stoneNoise[x];
-    int grassHeight = dirtOffsetStart + (dirtOffsetEnd - dirtOffsetStart) * dirtNoise[x];
+    for (size_t y = 0; y < size.second; ++y) {
+      Block *b = &(mapGame.getBlockUnsafe(x, y));
 
-    grassHeight = stoneHeight - grassHeight - hillHeight;
+      if (b->type == Block::stone)
+        break;
 
+      if (y > height)
+        b->type = Block::dirt;
+
+      if (y == height)
+        b->type = Block::grassBlock;
+    }
+  }
+
+  FastNoiseSIMD::FreeNoiseSet(dirtNoise);
+  return true;
+}
+
+bool makeFlatWorld(MapGame &mapGame, const std::pair<size_t, size_t> &size, const int grassHeight,
+                   const int stoneHeight) {
+  for (size_t x = 0; x < size.first; ++x) {
     for (size_t y = 0; y < size.second; ++y) {
       Block *b = &(mapGame.getBlockUnsafe(x, y));
 
@@ -80,10 +74,25 @@ void generateWorld(MapGame &mapGame, int seed) {
       if (y == grassHeight)
         b->type = Block::grassBlock;
 
-      if (y >= currentStoneHeight)
-        b->type = getRandomChance(rng, 0.01f) ? Block::gold : Block::stone;
+      if (y >= stoneHeight)
+        b->type = Block::stone;
     }
   }
+
+  return true;
+}
+
+void generateWorld(MapGame &mapGame, int seed) {
+  constexpr std::pair<size_t, size_t> size = {900, 500};
+  std::ranlux24_base rng(seed);
+
+  // Create empty map
+  mapGame.create(size.first, size.second);
+
+  const int grassHeight = size.second / 3;
+  const int stoneHeight = grassHeight + 10;
+  makeFlatWorld(mapGame, size, grassHeight, stoneHeight);
+  makeHills(mapGame, seed, size, grassHeight);
 
   makeDesertBiome(mapGame, size, seed, stoneHeight);
   makeCave(mapGame, seed, size, stoneHeight);
@@ -92,10 +101,4 @@ void generateWorld(MapGame &mapGame, int seed) {
   makePerlinWorms(mapGame, seed, size, stoneHeight, nbPerlinWorms);
 
   makeTree(mapGame, seed);
-
-  // Delete Noise data
-  FastNoiseSIMD::FreeNoiseSet(dirtNoise);
-  FastNoiseSIMD::FreeNoiseSet(stoneNoise);
-  FastNoiseSIMD::FreeNoiseSet(hillNoise);
-  FastNoiseSIMD::FreeNoiseSet(maskNoise);
 }
