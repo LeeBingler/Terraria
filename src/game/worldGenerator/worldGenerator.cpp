@@ -1,11 +1,12 @@
 #include "mapGame.hpp"
 #include "randomGen.hpp"
 #include <blocks.hpp>
-#include <worldGenerator/worldGenerator.hpp>
 #include <memory>
 #include <FastNoiseSIMD.h>
 
+#include <worldGenerator/worldGenerator.hpp>
 #include <worldGenerator/makeTree.hpp>
+#include <worldGenerator/makeBiome.hpp>
 
 #include <cmath>
 #include <cstddef>
@@ -59,45 +60,6 @@ static float *simplexPerlin2Dmaker(int &seed, int octave, float frequency,
     noise[i] = (noise[i] + 1) / 2;
 
   return noise;
-}
-
-void makeDesertBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int &seed,
-                     const int &stoneHeight) {
-
-  std::ranlux24_base rng(seed);
-  const int startY = std::clamp(stoneHeight, 0, (int)size.second);
-  const int maxSizeBiome = size.first / 5;
-  const int minSizeBiome = size.first / 8;
-
-  int startDesert = getRandomInt(rng, 10, size.first - maxSizeBiome);
-  int endDesert = startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome);
-
-  if (endDesert > size.first)
-    endDesert = size.first;
-
-  const int midDesert = (startDesert + endDesert) / 2;
-  const int midWidthDesert = (endDesert - startDesert) / 2;
-  const int desertStoneEnd = (endDesert - startDesert) + startY;
-
-  int distFromCenter;
-  float desertDistance;
-  int triangleStoneY;
-
-  for (int x = startDesert; x < endDesert; x++) {
-    distFromCenter = std::abs(x - midDesert);
-    desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
-    triangleStoneY = startY + desertDistance * desertStoneEnd;
-
-    for (int y = 0; y < size.second; y++) {
-      Block *b = &(mapGame.getBlockUnsafe(x, y));
-
-      if (b->type == Block::grassBlock || b->type == Block::dirt)
-        b->type = Block::sand;
-
-      if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
-        b->type = getRandomChance(rng, 0.02f) ? Block::gold : Block::sandStone;
-    }
-  }
 }
 
 static void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,

@@ -1,3 +1,4 @@
+#include <worldGenerator/makeTree.hpp>
 #include <mapGame.hpp>
 #include <blocks.hpp>
 #include <structure.hpp>
