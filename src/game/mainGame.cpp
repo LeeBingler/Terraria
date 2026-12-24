@@ -5,7 +5,7 @@
 #include <blocks.hpp>
 #include <helpers.hpp>
 #include <utility>
-#include <worldGenerator.hpp>
+#include <worldGenerator/worldGenerator.hpp>
 #include <saveGame.hpp>
 
 #include <raylib.h>

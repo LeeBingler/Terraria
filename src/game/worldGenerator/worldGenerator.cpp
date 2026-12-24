@@ -4,7 +4,7 @@
 #include "saveGame.hpp"
 #include "structure.hpp"
 #include <blocks.hpp>
-#include <worldGenerator.hpp>
+#include <worldGenerator/worldGenerator.hpp>
 #include <memory>
 #include <FastNoiseSIMD.h>
 
@@ -196,7 +196,7 @@ bool addTree(MapGame &mapgame, int &seed) {
   }
 
   for (int x = 0; x < mapgame.w; x++) {
-    if (getRandomChance(rng, 0.002)) {
+    if (getRandomChance(rng, 0.02)) {
       for (int y = 0; y < mapgame.h; y++) {
         Block b = mapgame.getBlockUnsafe(x, y);
         if (b.type == Block::air)
