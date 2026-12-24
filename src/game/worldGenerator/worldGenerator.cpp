@@ -1,19 +1,17 @@
 #include "mapGame.hpp"
 #include "randomGen.hpp"
-#include "raylib.h"
-#include "saveGame.hpp"
-#include "structure.hpp"
 #include <blocks.hpp>
 #include <worldGenerator/worldGenerator.hpp>
 #include <memory>
 #include <FastNoiseSIMD.h>
+
+#include <worldGenerator/makeTree.hpp>
 
 #include <cmath>
 #include <cstddef>
 #include <utility>
 #include <random>
 #include <algorithm>
-#include <iostream>
 
 static auto smoothstep = [](float a, float b, float v) {
   float t = std::clamp((v - a) / (b - a), 0.0f, 1.0f);
@@ -186,38 +184,6 @@ static void makePerlinWorms(MapGame &mapGame, int &seed, const std::pair<size_t,
   FastNoiseSIMD::FreeNoiseSet(noise);
 }
 
-bool addTree(MapGame &mapgame, int &seed) {
-  std::ranlux24_base rng(seed++);
-  Structure treeStructure;
-  if (!loadBlockDataFromFile(treeStructure.structureData, treeStructure.w, treeStructure.h,
-                             RESOURCES_PATH "structures/tree.bin")) {
-    std::cerr << "unable to open tree file." << std::endl;
-    return false;
-  }
-
-  for (int x = 0; x < mapgame.w; x++) {
-    if (getRandomChance(rng, 0.02)) {
-      for (int y = 0; y < mapgame.h; y++) {
-        Block b = mapgame.getBlockUnsafe(x, y);
-        if (b.type == Block::air)
-          continue;
-        else if (b.type == Block::grassBlock) {
-          Vector2 spawnPos{(float)x, (float)y};
-          spawnPos.x -= treeStructure.w / 2.f;
-          spawnPos.y -= treeStructure.h;
-
-          treeStructure.pasteIntoMap(mapgame, spawnPos);
-          x += 3;
-        } else {
-          break;
-        }
-      }
-    }
-  }
-
-  return true;
-}
-
 void generateWorld(MapGame &mapGame, int seed) {
   constexpr std::pair<size_t, size_t> size = {900, 500};
   std::ranlux24_base rng(seed);
@@ -270,7 +236,7 @@ void generateWorld(MapGame &mapGame, int seed) {
   const int nbPerlinWorms = getRandomInt(rng, 10, 20);
   makePerlinWorms(mapGame, seed, size, stoneHeight, nbPerlinWorms);
 
-  addTree(mapGame, seed);
+  makeTree(mapGame, seed);
 
   // Delete Noise data
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
