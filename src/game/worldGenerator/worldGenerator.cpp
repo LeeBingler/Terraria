@@ -23,6 +23,8 @@ void generateWorld(MapGame &mapGame, int seed) {
   makeMountains(mapGame, seed, size, grassHeight);
 
   makeDesertBiome(mapGame, size, seed, stoneHeight);
+  makeSnowBiome(mapGame, size, seed, stoneHeight);
+
   makeCave(mapGame, seed, size, stoneHeight);
 
   /*
