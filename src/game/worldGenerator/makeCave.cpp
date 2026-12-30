@@ -38,16 +38,31 @@ void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
   std::unique_ptr<FastNoiseSIMD> caveNoiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
 
   // Generate noise
-  float *caveNoise = simplexPerlin2Dmaker(seed, 3, 0.02f, {size.first, noiseHeight});
+  // float *caveNoise = simplexPerlin2Dmaker(seed, 3, 0.02f, {size.first, noiseHeight});
+
+  std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
+
+  noiseGenerator->SetSeed(seed++);
+
+  noiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::SimplexFractal);
+  noiseGenerator->SetFractalOctaves(3);
+  noiseGenerator->SetFrequency(0.035f);
+
+  float *noise = FastNoiseSIMD::GetEmptySet(size.first * size.second);
+  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, noiseHeight, size.first, 1);
+
+  // convert the range from [-1, 1] to [0, 1]
+  for (int i = 0; i < size.first * size.second; i++)
+    noise[i] = (noise[i] + 1) / 2;
 
   // Make cave
   for (int y = 0; y < noiseHeight; y++)
     for (int x = 0; x < size.first; x++)
 
-      if (caveNoise[x + y * size.first] < caveThreshold)
+      if (noise[x + y * size.first] < caveThreshold)
         mapGame.getBlockUnsafe(x, y + startY).type = Block::air;
 
-  FastNoiseSIMD::FreeNoiseSet(caveNoise);
+  FastNoiseSIMD::FreeNoiseSet(noise);
 }
 
 // PERLIN WORMS

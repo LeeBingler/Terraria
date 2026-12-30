@@ -75,10 +75,10 @@ void makeSnowBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int &
       Block *b = &(mapGame.getBlockUnsafe(x, y));
 
       if (b->type == Block::grassBlock || b->type == Block::dirt)
-        b->type = Block::snow;
+        b->type = getRandomChance(rng, 0.02f) ? Block::snowBlueRuby : Block::snow;
 
       if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
-        b->type = getRandomChance(rng, 0.02f) ? Block::blueRubyBlock : Block::ice;
+        b->type = Block::ice;
     }
   }
 }
