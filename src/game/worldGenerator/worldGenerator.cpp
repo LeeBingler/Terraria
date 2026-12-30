@@ -26,10 +26,7 @@ void generateWorld(MapGame &mapGame, int seed) {
   makeSnowBiome(mapGame, size, seed, stoneHeight);
 
   makeCave(mapGame, seed, size, stoneHeight);
+  makeTunnels(mapGame, seed, size, stoneHeight);
 
-  /*
-  const int nbPerlinWorms = getRandomInt(rng, 10, 20);
-  makePerlinWorms(mapGame, seed, size, stoneHeight, nbPerlinWorms);
-  */
   makeTree(mapGame, seed);
 }
