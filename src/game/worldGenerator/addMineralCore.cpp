@@ -1,0 +1,103 @@
+#include <randomGen.hpp>
+#include <blocks.hpp>
+#include <utility>
+#include <worldGenerator/addMineralCore.hpp>
+
+#include <vector>
+#include <algorithm>
+
+static int spreadAround(MapGame &mapGame, std::vector<std::pair<int, int>> &arrBlockPosition,
+                        const std::pair<int, int> &pos, const std::uint16_t type,
+                        std::ranlux24_base &rng) {
+  int nbOfAdjacentMineralBlock = 0;
+
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
+      const int bx = pos.first + x;
+      const int by = pos.second + y;
+      auto b = mapGame.getBlock(bx, by);
+
+      if (!b || b->type != Block::stone) {
+        nbOfAdjacentMineralBlock++;
+        continue;
+      }
+
+      if (getRandomChance(rng, 0.1)) {
+        b->type = type;
+        arrBlockPosition.push_back({bx, by});
+      }
+    }
+  }
+
+  return nbOfAdjacentMineralBlock;
+}
+
+static void addMineral(const int &x, const int &y, MapGame &mapGame, std::ranlux24_base &rng,
+                       const std::uint16_t type, const int round,
+                       std::vector<std::pair<int, int>> &arrBlockPosition) {
+
+  Block *start = mapGame.getBlock(x, y);
+  if (!start || start->type != Block::stone)
+    return;
+
+  start->type = type;
+  arrBlockPosition.clear();
+  arrBlockPosition.push_back({x, y});
+
+  std::vector<int> toErase{};
+  toErase.reserve(64);
+
+  for (int i = 0; i < round; i++) {
+    const int arrBlockSize = arrBlockPosition.size();
+
+    for (int posIndex = 0; posIndex < arrBlockSize; posIndex++) {
+      const auto pos = arrBlockPosition[posIndex];
+
+      if (spreadAround(mapGame, arrBlockPosition, pos, type, rng) >= 9)
+        toErase.push_back(posIndex);
+    }
+
+    while (!toErase.empty()) {
+      arrBlockPosition.erase(arrBlockPosition.begin() + toErase.back());
+      toErase.pop_back();
+    }
+  }
+}
+
+void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
+                    const int &stoneHeight) {
+  std::ranlux24_base rng(seed++);
+  const int startY = std::clamp(stoneHeight, 0, mapGame.h);
+  const int mineralLevel = (mapGame.h - startY) / 3;
+
+  std::vector<std::pair<int, int>> arrBlockPosition{};
+  arrBlockPosition.reserve(64);
+
+  for (int x = 0; x < size.first; x++) {
+    for (int y = startY; y < size.second; y++) {
+      const auto &b = mapGame.getBlockUnsafe(x, y);
+
+      if (b.type == Block::air)
+        continue;
+
+      if (!getRandomChance(rng, 0.01))
+        continue;
+
+      std::uint16_t type;
+      int rounds;
+
+      if (y > stoneHeight + mineralLevel * 2) {
+        type = Block::gold;
+        rounds = 2;
+      } else if (y > stoneHeight + mineralLevel) {
+        type = Block::iron;
+        rounds = 3;
+      } else {
+        type = Block::copper;
+        rounds = 4;
+      }
+
+      addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition);
+    }
+  }
+}

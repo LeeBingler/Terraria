@@ -1,3 +1,4 @@
+#include "worldGenerator/addMineralCore.hpp"
 #include <mapGame.hpp>
 
 #include <worldGenerator/worldGenerator.hpp>
@@ -27,6 +28,7 @@ void generateWorld(MapGame &mapGame, int seed) {
 
   makeCave(mapGame, seed, size, stoneHeight);
   makeTunnels(mapGame, seed, size, stoneHeight);
+  addMineralCore(mapGame, seed, size, stoneHeight);
 
   makeTree(mapGame, seed);
 }
