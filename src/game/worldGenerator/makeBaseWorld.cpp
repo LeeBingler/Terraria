@@ -84,16 +84,16 @@ bool makeHills(WorldGenContext &ctx) {
     height = ctx.grassHeight - hillMaxSize * dirtNoise[x];
 
     for (size_t y = 0; y < ctx.map.h; ++y) {
-      Block *b = &(ctx.map.getBlockUnsafe(x, y));
+      Block &b = ctx.map.getBlockUnsafe(x, y);
 
-      if (b->type == Block::stone)
+      if (b.type == Block::stone)
         break;
 
-      if (y > height)
-        b->type = Block::dirt;
+      else if (y > height)
+        b.type = Block::dirt;
 
-      if (y == height)
-        b->type = Block::grassBlock;
+      else if (y == height)
+        b.type = Block::grassBlock;
     }
   }
 
@@ -104,16 +104,16 @@ bool makeHills(WorldGenContext &ctx) {
 bool makeFlatWorld(WorldGenContext &ctx) {
   for (size_t x = 0; x < ctx.map.w; ++x) {
     for (size_t y = 0; y < ctx.map.h; ++y) {
-      Block *b = &(ctx.map.getBlockUnsafe(x, y));
+      Block &b = ctx.map.getBlockUnsafe(x, y);
 
       if (y > ctx.grassHeight)
-        b->type = Block::dirt;
+        b.type = Block::dirt;
 
-      if (y == ctx.grassHeight)
-        b->type = Block::grassBlock;
+      else if (y == ctx.grassHeight)
+        b.type = Block::grassBlock;
 
-      if (y >= ctx.stoneHeight)
-        b->type = Block::stone;
+      else if (y >= ctx.stoneHeight)
+        b.type = Block::stone;
     }
   }
 
