@@ -86,7 +86,7 @@ bool makeHills(WorldGenContext &ctx) {
 
   for (size_t x = 0; x < ctx.map.w; ++x) {
     int dirtHeight = ctx.grassHeight - hillMaxSize * dirtNoise[x];
-    int stoneHeight = ctx.stoneHeight + (hillMaxSize / 2) * stoneNoise[x];
+    int stoneHeight = ctx.stoneHeight + ((float)hillMaxSize / 2) * stoneNoise[x];
 
     for (size_t y = dirtHeight; y < ctx.map.h; ++y) {
       Block &b = ctx.map.getBlockUnsafe(x, y);
