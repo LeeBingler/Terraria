@@ -1,3 +1,6 @@
+#include "randomGen.hpp"
+#include <array>
+#include <cmath>
 #include <worldGenerator/makeTree.hpp>
 #include <mapGame.hpp>
 #include <blocks.hpp>
@@ -8,25 +11,41 @@
 
 bool makeTree(WorldGenContext &ctx) {
   std::ranlux24_base rng(ctx.seed);
-  Structure treeStructure;
-  if (!loadBlockDataFromFile(treeStructure.structureData, treeStructure.w, treeStructure.h,
-                             RESOURCES_PATH "structures/tree.bin")) {
-    std::cerr << "unable to open tree file." << std::endl;
-    return false;
+  constexpr int nbOfTree = 3;
+  std::array<Structure, nbOfTree> treeStructures{};
+
+  for (int i = 1; i < nbOfTree + 1; i++) {
+    Structure &tree = treeStructures[i - 1];
+    std::string path = RESOURCES_PATH;
+    path += "structures/tree";
+    path += ('0' + i);
+    path += ".bin";
+
+    std::cout << "--------------------PATH : " << path << std::endl;
+
+    if (!loadBlockDataFromFile(tree.structureData, tree.w, tree.h, path.c_str())) {
+      std::cerr << "unable to open:" << path << std::endl;
+      return false;
+    }
   }
 
   for (int x = 0; x < ctx.map.w; x++) {
+
     if (getRandomChance(rng, 0.02)) {
+
       for (int y = 0; y < ctx.map.h; y++) {
         Block b = ctx.map.getBlockUnsafe(x, y);
         if (b.type == Block::air)
           continue;
-        else if (b.type == Block::grassBlock) {
-          Vector2 spawnPos{(float)x, (float)y};
-          spawnPos.x -= treeStructure.w / 2.f;
-          spawnPos.y -= treeStructure.h;
 
-          treeStructure.pasteIntoMap(ctx.map, spawnPos);
+        else if (b.type == Block::grassBlock) {
+          Structure &tree = treeStructures[getRandomInt(rng, 0, 2)];
+
+          Vector2 spawnPos{(float)x, (float)y};
+          spawnPos.x -= std::ceil(tree.w / 2.f);
+          spawnPos.y -= tree.h;
+
+          tree.pasteIntoMap(ctx.map, spawnPos);
           x += 3;
         } else {
           break;
