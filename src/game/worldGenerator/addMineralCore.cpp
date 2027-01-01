@@ -35,18 +35,17 @@ static int spreadAround(MapGame &mapGame, std::vector<std::pair<int, int>> &arrB
 
 static void addMineral(const int &x, const int &y, MapGame &mapGame, std::ranlux24_base &rng,
                        const std::uint16_t type, const int round,
-                       std::vector<std::pair<int, int>> &arrBlockPosition) {
+                       std::vector<std::pair<int, int>> &arrBlockPosition,
+                       std::vector<int> &toErase) {
 
   Block *start = mapGame.getBlock(x, y);
   if (!start || start->type != Block::stone)
     return;
 
   start->type = type;
+  toErase.clear();
   arrBlockPosition.clear();
   arrBlockPosition.push_back({x, y});
-
-  std::vector<int> toErase{};
-  toErase.reserve(64);
 
   for (int i = 0; i < round; i++) {
     const int arrBlockSize = arrBlockPosition.size();
@@ -74,6 +73,8 @@ void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t>
 
   std::vector<std::pair<int, int>> arrBlockPosition{};
   arrBlockPosition.reserve(64);
+  std::vector<int> toErase{};
+  toErase.reserve(64);
 
   // Chance of core to appear
   std::geometric_distribution<long long> skip(0.005);
@@ -98,6 +99,6 @@ void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t>
       rounds = 4;
     }
 
-    addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition);
+    addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition, toErase);
   }
 }
