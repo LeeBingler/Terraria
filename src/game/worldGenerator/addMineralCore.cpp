@@ -1,15 +1,22 @@
 #include <randomGen.hpp>
 #include <blocks.hpp>
-#include <utility>
 #include <worldGenerator/addMineralCore.hpp>
 
 #include <vector>
 #include <algorithm>
+#include <utility>
 
 static int spreadAround(MapGame &mapGame, std::vector<std::pair<int, int>> &arrBlockPosition,
                         const std::pair<int, int> &pos, const std::uint16_t type,
                         std::ranlux24_base &rng) {
   int nbOfAdjacentMineralBlock = 0;
+  double chanceToTransform = 0;
+
+  // Change the chance based on the type of block
+  if (type == Block::iron || type == Block::copper)
+    chanceToTransform = 0.1;
+  else if (type == Block::gold)
+    chanceToTransform = 0.05;
 
   for (int x = -1; x <= 1; x++) {
     for (int y = -1; y <= 1; y++) {
@@ -23,7 +30,7 @@ static int spreadAround(MapGame &mapGame, std::vector<std::pair<int, int>> &arrB
       }
 
       // Chance of the block around to transform in mineral
-      if (getRandomChance(rng, 0.1)) {
+      if (getRandomChance(rng, chanceToTransform)) {
         b->type = type;
         arrBlockPosition.push_back({bx, by});
       }
