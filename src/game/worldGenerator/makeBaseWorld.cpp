@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <worldGenerator/makeBaseWorld.hpp>
 
 #include <algorithm>
@@ -78,21 +79,20 @@ bool makeMountains(WorldGenContext &ctx) {
 bool makeHills(WorldGenContext &ctx) {
   float *dirtNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.map.w);
   const int hillMaxSize = ctx.grassHeight / 3;
-  int height = ctx.grassHeight;
 
   for (size_t x = 0; x < ctx.map.w; ++x) {
-    height = ctx.grassHeight - hillMaxSize * dirtNoise[x];
+    int dirtHeight = ctx.grassHeight - hillMaxSize * dirtNoise[x];
 
-    for (size_t y = 0; y < ctx.map.h; ++y) {
+    for (size_t y = dirtHeight; y < ctx.map.h; ++y) {
       Block &b = ctx.map.getBlockUnsafe(x, y);
 
       if (b.type == Block::stone)
         break;
 
-      else if (y == height)
+      else if (y == dirtHeight)
         b.type = Block::grassBlock;
 
-      else if (y > height)
+      else if (y > dirtHeight)
         b.type = Block::dirt;
     }
   }
@@ -102,19 +102,20 @@ bool makeHills(WorldGenContext &ctx) {
 }
 
 bool makeFlatWorld(WorldGenContext &ctx) {
-  for (size_t x = 0; x < ctx.map.w; ++x) {
-    for (size_t y = 0; y < ctx.map.h; ++y) {
-      Block &b = ctx.map.getBlockUnsafe(x, y);
+  for (size_t y = 0; y < ctx.map.h; ++y) {
+    uint16_t type = 0;
 
-      if (y == ctx.grassHeight)
-        b.type = Block::grassBlock;
+    if (y >= ctx.stoneHeight)
+      type = Block::stone;
+    else if (y > ctx.grassHeight)
+      type = Block::dirt;
+    else if (y == ctx.grassHeight)
+      type = Block::grassBlock;
+    else
+      continue;
 
-      else if (y > ctx.grassHeight)
-        b.type = Block::dirt;
-
-      if (y >= ctx.stoneHeight)
-        b.type = Block::stone;
-    }
+    for (size_t x = 0; x < ctx.map.w; ++x)
+      ctx.map.getBlockUnsafe(x, y).type = type;
   }
 
   return true;
