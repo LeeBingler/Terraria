@@ -83,10 +83,14 @@ bool makeHills(WorldGenContext &ctx) {
   float *stoneNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.map.w);
 
   const int hillMaxSize = ctx.grassHeight / 3;
+  int maxHeightGrass = ctx.map.h;
 
   for (size_t x = 0; x < ctx.map.w; ++x) {
     int dirtHeight = ctx.grassHeight - hillMaxSize * dirtNoise[x];
     int stoneHeight = ctx.stoneHeight + ((float)hillMaxSize / 2) * stoneNoise[x];
+
+    if (dirtHeight < maxHeightGrass)
+      maxHeightGrass = dirtHeight;
 
     for (size_t y = dirtHeight; y < ctx.map.h; ++y) {
       Block &b = ctx.map.getBlockUnsafe(x, y);
@@ -100,6 +104,8 @@ bool makeHills(WorldGenContext &ctx) {
         b.type = Block::dirt;
     }
   }
+
+  ctx.grassHeight = maxHeightGrass;
 
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
   FastNoiseSIMD::FreeNoiseSet(stoneNoise);

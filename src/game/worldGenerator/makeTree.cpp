@@ -33,7 +33,7 @@ bool makeTree(WorldGenContext &ctx) {
 
   for (int x = skip(rng); x < ctx.map.w; x += 3 + skip(rng)) {
 
-    for (int y = 0; y < ctx.map.h; y++) {
+    for (int y = ctx.grassHeight; y < ctx.map.h; y++) {
       Block b = ctx.map.getBlockUnsafe(x, y);
       if (b.type == Block::air)
         continue;
@@ -42,7 +42,7 @@ bool makeTree(WorldGenContext &ctx) {
         Structure &tree = treeStructures[getRandomInt(rng, 0, 2)];
 
         Vector2 spawnPos{(float)x, (float)y};
-        spawnPos.x -= std::ceil(tree.w / 2.f);
+        spawnPos.x -= std::floor(tree.w / 2.f);
         spawnPos.y -= tree.h;
 
         tree.pasteIntoMap(ctx.map, spawnPos);
