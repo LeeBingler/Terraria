@@ -24,7 +24,7 @@ static float *simplexFractal2Dmaker(int &seed, int octave, float frequency,
 }
 
 void makeTunnels(WorldGenContext &ctx) {
-  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h) + 10;
+  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h);
   const int noiseHeight = ctx.map.h - startY;
 
   if (noiseHeight <= 0)
@@ -42,7 +42,7 @@ void makeTunnels(WorldGenContext &ctx) {
       const float depth = y / (float)noiseHeight; // 0 at the stone line, 1 at the bottom
       const float width = 0.07f + 0.04f * depth;  // tunnels get wider deeper down
 
-      if (std::abs(tunnelsNoise[x * noiseHeight + y]) < width) // raw [-1, 1] value, no remap
+      if (std::abs(tunnelsNoise[x * noiseHeight + y]) < width)
         ctx.map.getBlockUnsafe(x, y + startY).type = Block::air;
     }
   }
