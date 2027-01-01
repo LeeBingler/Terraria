@@ -22,6 +22,7 @@ static int spreadAround(MapGame &mapGame, std::vector<std::pair<int, int>> &arrB
         continue;
       }
 
+      // Chance of the block around to transform in mineral
       if (getRandomChance(rng, 0.1)) {
         b->type = type;
         arrBlockPosition.push_back({bx, by});
@@ -68,36 +69,35 @@ void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t>
                     const int &stoneHeight) {
   std::ranlux24_base rng(seed++);
   const int startY = std::clamp(stoneHeight, 0, mapGame.h);
-  const int mineralLevel = (mapGame.h - startY) / 3;
+  const int stoneZoneH = mapGame.h - startY;
+  const int mineralLevel = stoneZoneH / 3;
 
   std::vector<std::pair<int, int>> arrBlockPosition{};
   arrBlockPosition.reserve(64);
 
-  for (int x = 0; x < size.first; x++) {
-    for (int y = startY; y < size.second; y++) {
-      const auto &b = mapGame.getBlockUnsafe(x, y);
+  // Chance of core to appear
+  std::geometric_distribution<long long> skip(0.005);
+  const int totalZoneStone = stoneZoneH * mapGame.w;
 
-      if (b.type == Block::air)
-        continue;
+  for (int i = skip(rng); i < totalZoneStone; i += 1 + skip(rng)) {
+    const int x = (int)(i % mapGame.w);
+    const int y = startY + (int)(i / mapGame.w);
+    const int depth = y - startY;
 
-      if (!getRandomChance(rng, 0.01))
-        continue;
+    std::uint16_t type = 0;
+    int rounds = 0;
 
-      std::uint16_t type;
-      int rounds;
-
-      if (y > stoneHeight + mineralLevel * 2) {
-        type = Block::gold;
-        rounds = 2;
-      } else if (y > stoneHeight + mineralLevel) {
-        type = Block::iron;
-        rounds = 3;
-      } else {
-        type = Block::copper;
-        rounds = 4;
-      }
-
-      addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition);
+    if (depth > mineralLevel * 2) {
+      type = Block::gold;
+      rounds = 2;
+    } else if (depth > mineralLevel) {
+      type = Block::iron;
+      rounds = 3;
+    } else {
+      type = Block::copper;
+      rounds = 4;
     }
+
+    addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition);
   }
 }
