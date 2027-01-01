@@ -34,10 +34,13 @@ void makeTunnels(WorldGenContext &ctx) {
 
   // Generate noise
   float *tunnelsNoise = simplexFractal2Dmaker(ctx.seed, 3, 0.035f, {ctx.map.w, noiseHeight});
+  constexpr int topAmplitude = 15;
 
   // Make cave
   for (int x = 0; x < ctx.map.w; ++x) {
-    for (int y = 0; y < noiseHeight; ++y) {
+    const int top = tunnelsNoise[x] * topAmplitude;
+
+    for (int y = top; y < noiseHeight; ++y) {
       // TODO: Make the width of the tunnels more random
       const float depth = y / (float)noiseHeight; // 0 at the stone line, 1 at the bottom
       const float width = 0.07f + 0.04f * depth;  // tunnels get wider deeper down
