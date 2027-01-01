@@ -1,8 +1,7 @@
 #pragma once
 #include <mapGame.hpp>
+#include <worldGenerator/worldGenerator.hpp>
 
-void makeCave(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
-              const int &stoneHeight);
+void makeCave(WorldGenContext &ctx);
 
-void makeTunnels(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
-                 const int &stoneHeight);
+void makeTunnels(WorldGenContext &ctx);

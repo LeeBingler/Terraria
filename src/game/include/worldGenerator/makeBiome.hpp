@@ -1,10 +1,7 @@
 #pragma once
-#include <utility>
-#include <cstddef>
 #include <mapGame.hpp>
+#include <worldGenerator/worldGenerator.hpp>
 
-void makeDesertBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int &seed,
-                     const int &stoneHeight);
+void makeDesertBiome(WorldGenContext &ctx);
 
-void makeSnowBiome(MapGame &mapGame, const std::pair<size_t, size_t> size, int &seed,
-                   const int &stoneHeight);
+void makeSnowBiome(WorldGenContext &ctx);

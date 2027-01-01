@@ -1,4 +1,5 @@
 #pragma once
 #include <mapGame.hpp>
+#include <worldGenerator/worldGenerator.hpp>
 
-bool makeTree(MapGame &mapgame, int &seed);
+bool makeTree(WorldGenContext &ctx);

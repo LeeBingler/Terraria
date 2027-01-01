@@ -1,3 +1,4 @@
+#include "worldGenerator/worldGenerator.hpp"
 #include <randomGen.hpp>
 #include <blocks.hpp>
 #include <worldGenerator/addMineralCore.hpp>
@@ -71,11 +72,10 @@ static void addMineral(const int &x, const int &y, MapGame &mapGame, std::ranlux
   }
 }
 
-void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t> size,
-                    const int &stoneHeight) {
-  std::ranlux24_base rng(seed++);
-  const int startY = std::clamp(stoneHeight, 0, mapGame.h);
-  const int stoneZoneH = mapGame.h - startY;
+void addMineralCore(WorldGenContext &ctx) {
+  std::ranlux24_base rng(ctx.seed);
+  const int startY = std::clamp(ctx.stoneHeight, 0, ctx.map.h);
+  const int stoneZoneH = ctx.map.h - startY;
   const int mineralLevel = stoneZoneH / 3;
 
   std::vector<std::pair<int, int>> arrBlockPosition{};
@@ -85,11 +85,11 @@ void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t>
 
   // Chance of core to appear
   std::geometric_distribution<long long> skip(0.005);
-  const int totalZoneStone = stoneZoneH * mapGame.w;
+  const int totalZoneStone = stoneZoneH * ctx.map.w;
 
   for (int i = skip(rng); i < totalZoneStone; i += 1 + skip(rng)) {
-    const int x = (int)(i % mapGame.w);
-    const int y = startY + (int)(i / mapGame.w);
+    const int x = (int)(i % ctx.map.w);
+    const int y = startY + (int)(i / ctx.map.w);
     const int depth = y - startY;
 
     std::uint16_t type = 0;
@@ -106,6 +106,6 @@ void addMineralCore(MapGame &mapGame, int &seed, const std::pair<size_t, size_t>
       rounds = 4;
     }
 
-    addMineral(x, y, mapGame, rng, type, rounds, arrBlockPosition, toErase);
+    addMineral(x, y, ctx.map, rng, type, rounds, arrBlockPosition, toErase);
   }
 }

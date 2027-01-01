@@ -6,8 +6,8 @@
 
 #include <iostream>
 
-bool makeTree(MapGame &mapgame, int &seed) {
-  std::ranlux24_base rng(seed++);
+bool makeTree(WorldGenContext &ctx) {
+  std::ranlux24_base rng(ctx.seed);
   Structure treeStructure;
   if (!loadBlockDataFromFile(treeStructure.structureData, treeStructure.w, treeStructure.h,
                              RESOURCES_PATH "structures/tree.bin")) {
@@ -15,10 +15,10 @@ bool makeTree(MapGame &mapgame, int &seed) {
     return false;
   }
 
-  for (int x = 0; x < mapgame.w; x++) {
+  for (int x = 0; x < ctx.map.w; x++) {
     if (getRandomChance(rng, 0.02)) {
-      for (int y = 0; y < mapgame.h; y++) {
-        Block b = mapgame.getBlockUnsafe(x, y);
+      for (int y = 0; y < ctx.map.h; y++) {
+        Block b = ctx.map.getBlockUnsafe(x, y);
         if (b.type == Block::air)
           continue;
         else if (b.type == Block::grassBlock) {
@@ -26,7 +26,7 @@ bool makeTree(MapGame &mapgame, int &seed) {
           spawnPos.x -= treeStructure.w / 2.f;
           spawnPos.y -= treeStructure.h;
 
-          treeStructure.pasteIntoMap(mapgame, spawnPos);
+          treeStructure.pasteIntoMap(ctx.map, spawnPos);
           x += 3;
         } else {
           break;
