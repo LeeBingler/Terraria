@@ -1,3 +1,4 @@
+#include "blocks.hpp"
 #include <cstdint>
 #include <worldGenerator/makeBaseWorld.hpp>
 
@@ -38,7 +39,7 @@ bool makeMountains(WorldGenContext &ctx) {
   // shape: more octaves, gives the jagged peaks
   float *shapeNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.008f, ctx.map.w);
 
-  const int mountainMaxSize = ctx.grassHeight * 3 / 4;
+  const int mountainMaxSize = ctx.map.h / 3;
 
   for (size_t x = 0; x < ctx.map.w; ++x) {
     float mask = smoothstep(0.70f, 0.80f, maskNoise[x]);
@@ -78,26 +79,30 @@ bool makeMountains(WorldGenContext &ctx) {
 
 bool makeHills(WorldGenContext &ctx) {
   float *dirtNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.map.w);
+  ctx.nextSeed();
+  float *stoneNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.map.w);
+
   const int hillMaxSize = ctx.grassHeight / 3;
 
   for (size_t x = 0; x < ctx.map.w; ++x) {
     int dirtHeight = ctx.grassHeight - hillMaxSize * dirtNoise[x];
+    int stoneHeight = ctx.stoneHeight + (hillMaxSize / 2) * stoneNoise[x];
 
     for (size_t y = dirtHeight; y < ctx.map.h; ++y) {
       Block &b = ctx.map.getBlockUnsafe(x, y);
 
-      if (b.type == Block::stone)
+      if (y >= stoneHeight)
         break;
 
       else if (y == dirtHeight)
         b.type = Block::grassBlock;
-
       else if (y > dirtHeight)
         b.type = Block::dirt;
     }
   }
 
   FastNoiseSIMD::FreeNoiseSet(dirtNoise);
+  FastNoiseSIMD::FreeNoiseSet(stoneNoise);
   return true;
 }
 
