@@ -17,7 +17,7 @@ bool makeTree(WorldGenContext &ctx) {
   for (int i = 1; i < nbOfTree + 1; i++) {
     Structure &tree = treeStructures[i - 1];
     std::string path = RESOURCES_PATH;
-    path += "structures/tree";
+    path += "structures/tree/tree";
     path += ('0' + i);
     path += ".bin";
 
