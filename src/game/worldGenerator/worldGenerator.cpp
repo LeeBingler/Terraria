@@ -15,7 +15,7 @@ void generateWorld(MapGame &mapGame, int seed) {
 
   const int grassHeight = size.second / 3;
 
-  WorldGenContext ctx{mapGame, size, seed, grassHeight, grassHeight + 10};
+  WorldGenContext ctx{mapGame, seed, grassHeight, grassHeight + 10};
 
   makeFlatWorld(ctx);
   ctx.nextSeed();

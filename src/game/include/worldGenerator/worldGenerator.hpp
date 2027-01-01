@@ -3,7 +3,6 @@
 
 struct WorldGenContext {
   MapGame &map;
-  std::pair<size_t, size_t> size;
   int seed;
   int grassHeight;
   int stoneHeight;

@@ -24,8 +24,8 @@ static float *simplexFractal2Dmaker(int &seed, int octave, float frequency,
 }
 
 void makeTunnels(WorldGenContext &ctx) {
-  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.size.second) + 10;
-  const int noiseHeight = ctx.size.second - startY;
+  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h) + 10;
+  const int noiseHeight = ctx.map.h - startY;
 
   if (noiseHeight <= 0)
     return;
@@ -33,10 +33,10 @@ void makeTunnels(WorldGenContext &ctx) {
   std::unique_ptr<FastNoiseSIMD> caveNoiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
 
   // Generate noise
-  float *tunnelsNoise = simplexFractal2Dmaker(ctx.seed, 3, 0.035f, {ctx.size.first, noiseHeight});
+  float *tunnelsNoise = simplexFractal2Dmaker(ctx.seed, 3, 0.035f, {ctx.map.w, noiseHeight});
 
   // Make cave
-  for (int x = 0; x < ctx.size.first; ++x) {
+  for (int x = 0; x < ctx.map.w; ++x) {
     for (int y = 0; y < noiseHeight; ++y) {
       // TODO: Make the width of the tunnels more random
       const float depth = y / (float)noiseHeight; // 0 at the stone line, 1 at the bottom
@@ -51,8 +51,8 @@ void makeTunnels(WorldGenContext &ctx) {
 }
 
 void makeCave(WorldGenContext &ctx) {
-  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.size.second) + 10;
-  const int noiseHeight = ctx.size.second - startY;
+  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h) + 10;
+  const int noiseHeight = ctx.map.h - startY;
   constexpr float caveThreshold = 0.25f;
 
   if (noiseHeight <= 0)
@@ -61,14 +61,14 @@ void makeCave(WorldGenContext &ctx) {
   std::unique_ptr<FastNoiseSIMD> caveNoiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
 
   // Generate noise
-  float *caveNoise = simplexFractal2Dmaker(ctx.seed, 3, 0.035f, {ctx.size.first, noiseHeight});
+  float *caveNoise = simplexFractal2Dmaker(ctx.seed, 3, 0.035f, {ctx.map.w, noiseHeight});
 
   // convert the range from [-1, 1] to [0, 1]
-  for (int i = 0; i < ctx.size.first * noiseHeight; i++)
+  for (int i = 0; i < ctx.map.w * noiseHeight; i++)
     caveNoise[i] = (caveNoise[i] + 1) / 2;
 
   // Make cave
-  for (int x = 0; x < ctx.size.first; ++x) {
+  for (int x = 0; x < ctx.map.w; ++x) {
     for (int y = 0; y < noiseHeight; ++y) {
       if (caveNoise[x * noiseHeight + y] < caveThreshold)
         ctx.map.getBlockUnsafe(x, y + startY).type = Block::air;

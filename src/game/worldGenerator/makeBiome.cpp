@@ -8,15 +8,15 @@
 
 void makeDesertBiome(WorldGenContext &ctx) {
   std::ranlux24_base rng(ctx.seed);
-  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.size.second);
-  const int maxSizeBiome = ctx.size.first / 5;
-  const int minSizeBiome = ctx.size.first / 8;
+  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h);
+  const int maxSizeBiome = ctx.map.w / 5;
+  const int minSizeBiome = ctx.map.w / 8;
 
-  int startDesert = getRandomInt(rng, 10, ctx.size.first - maxSizeBiome);
+  int startDesert = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
   int endDesert = startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome);
 
-  if (endDesert > ctx.size.first)
-    endDesert = ctx.size.first;
+  if (endDesert > ctx.map.w)
+    endDesert = ctx.map.w;
 
   const int midDesert = (startDesert + endDesert) / 2;
   const int midWidthDesert = (endDesert - startDesert) / 2;
@@ -31,7 +31,7 @@ void makeDesertBiome(WorldGenContext &ctx) {
     desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
     triangleStoneY = startY + desertDistance * desertStoneEnd;
 
-    for (int y = 0; y < ctx.size.second; y++) {
+    for (int y = 0; y < ctx.map.h; y++) {
       Block *b = &(ctx.map.getBlockUnsafe(x, y));
 
       if (b->type == Block::grassBlock || b->type == Block::dirt)
@@ -45,15 +45,15 @@ void makeDesertBiome(WorldGenContext &ctx) {
 
 void makeSnowBiome(WorldGenContext &ctx) {
   std::ranlux24_base rng(ctx.seed);
-  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.size.second);
-  const int maxSizeBiome = ctx.size.first / 5;
-  const int minSizeBiome = ctx.size.first / 8;
+  const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h);
+  const int maxSizeBiome = ctx.map.w / 5;
+  const int minSizeBiome = ctx.map.w / 8;
 
-  int startSnow = getRandomInt(rng, 10, ctx.size.first - maxSizeBiome);
+  int startSnow = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
   int endSnow = startSnow + getRandomInt(rng, minSizeBiome, maxSizeBiome);
 
-  if (endSnow > ctx.size.first)
-    endSnow = ctx.size.first;
+  if (endSnow > ctx.map.w)
+    endSnow = ctx.map.w;
 
   const int midSnow = (startSnow + endSnow) / 2;
   const int midWidthSnow = (endSnow - startSnow) / 2;
@@ -68,7 +68,7 @@ void makeSnowBiome(WorldGenContext &ctx) {
     desertDistance = std::pow(1 - distFromCenter / float(midWidthSnow), 0.5f);
     triangleStoneY = startY + desertDistance * desertStoneEnd;
 
-    for (int y = 0; y < ctx.size.second; y++) {
+    for (int y = 0; y < ctx.map.h; y++) {
       Block *b = &(ctx.map.getBlockUnsafe(x, y));
 
       if (b->type == Block::grassBlock || b->type == Block::dirt)

@@ -32,14 +32,14 @@ static float smoothstep(float a, float b, float v) {
 
 bool makeMountains(WorldGenContext &ctx) {
   // mask: very slow noise, decides WHERE mountain ranges are
-  float *maskNoise = simplexFractal1Dmaker(ctx.seed, 1, 0.0002f, ctx.size.first);
+  float *maskNoise = simplexFractal1Dmaker(ctx.seed, 1, 0.0002f, ctx.map.w);
   ctx.nextSeed();
   // shape: more octaves, gives the jagged peaks
-  float *shapeNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.008f, ctx.size.first);
+  float *shapeNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.008f, ctx.map.w);
 
   const int mountainMaxSize = ctx.grassHeight * 3 / 4;
 
-  for (size_t x = 0; x < ctx.size.first; ++x) {
+  for (size_t x = 0; x < ctx.map.w; ++x) {
     float mask = smoothstep(0.70f, 0.80f, maskNoise[x]);
     float shape = smoothstep(0.25f, 0.75f, shapeNoise[x]);
     int rise = mountainMaxSize * mask * shape;
@@ -49,10 +49,10 @@ bool makeMountains(WorldGenContext &ctx) {
 
     // Find the current surface (first non-air block, from the top)
     size_t surface = 0;
-    while (surface < ctx.size.second && ctx.map.getBlockUnsafe(x, surface).type != Block::stone)
+    while (surface < ctx.map.h && ctx.map.getBlockUnsafe(x, surface).type != Block::stone)
       ++surface;
 
-    if (surface >= ctx.size.second)
+    if (surface >= ctx.map.h)
       continue;
 
     const int top = std::max(0, (int)surface - rise);
@@ -60,7 +60,7 @@ bool makeMountains(WorldGenContext &ctx) {
     const int realRise = (int)surface - top;
 
     // Fill with stone from the new peak down to the existing stone layer
-    for (size_t y = top; y < ctx.size.second; ++y) {
+    for (size_t y = top; y < ctx.map.h; ++y) {
       Block &b = ctx.map.getBlockUnsafe(x, y);
 
       if (b.type == Block::stone)
@@ -76,14 +76,14 @@ bool makeMountains(WorldGenContext &ctx) {
 }
 
 bool makeHills(WorldGenContext &ctx) {
-  float *dirtNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.size.first);
+  float *dirtNoise = simplexFractal1Dmaker(ctx.seed, 4, 0.002f, ctx.map.w);
   const int hillMaxSize = ctx.grassHeight / 3;
   int height = ctx.grassHeight;
 
-  for (size_t x = 0; x < ctx.size.first; ++x) {
+  for (size_t x = 0; x < ctx.map.w; ++x) {
     height = ctx.grassHeight - hillMaxSize * dirtNoise[x];
 
-    for (size_t y = 0; y < ctx.size.second; ++y) {
+    for (size_t y = 0; y < ctx.map.h; ++y) {
       Block *b = &(ctx.map.getBlockUnsafe(x, y));
 
       if (b->type == Block::stone)
@@ -102,8 +102,8 @@ bool makeHills(WorldGenContext &ctx) {
 }
 
 bool makeFlatWorld(WorldGenContext &ctx) {
-  for (size_t x = 0; x < ctx.size.first; ++x) {
-    for (size_t y = 0; y < ctx.size.second; ++y) {
+  for (size_t x = 0; x < ctx.map.w; ++x) {
+    for (size_t y = 0; y < ctx.map.h; ++y) {
       Block *b = &(ctx.map.getBlockUnsafe(x, y));
 
       if (y > ctx.grassHeight)
