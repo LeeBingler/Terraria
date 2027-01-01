@@ -115,15 +115,11 @@ void handleMouseUpdateBlock(int blockX, int blockY) {
   }
 
   // Structure Copy/Paste
-  if (IsKeyDown(KEY_ONE)) {
+  if (IsKeyDown(KEY_ONE))
     gamedata.startSelection = Vector2{(float)blockX, (float)blockY};
-    std::cout << "StartSelection: " << blockX << " - " << blockY << std::endl;
-  }
 
-  if (IsKeyDown(KEY_TWO)) {
+  if (IsKeyDown(KEY_TWO))
     gamedata.endSelection = Vector2{(float)blockX, (float)blockY};
-    std::cout << "EndSelection: " << blockX << " - " << blockY << std::endl;
-  }
 
   if (gamedata.startSelection.x > gamedata.endSelection.x)
     std::swap(gamedata.startSelection.x, gamedata.endSelection.x);

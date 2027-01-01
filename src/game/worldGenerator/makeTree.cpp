@@ -21,8 +21,6 @@ bool makeTree(WorldGenContext &ctx) {
     path += ('0' + i);
     path += ".bin";
 
-    std::cout << "--------------------PATH : " << path << std::endl;
-
     if (!loadBlockDataFromFile(tree.structureData, tree.w, tree.h, path.c_str())) {
       std::cerr << "unable to open:" << path << std::endl;
       return false;
