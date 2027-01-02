@@ -1,27 +1,7 @@
-#include "worldGenerator/worldGenerator.hpp"
 #include <worldGenerator/makeCave.hpp>
+#include <noiseUtils.hpp>
 
-#include <memory>
-#include <FastNoiseSIMD.h>
 #include <algorithm>
-
-static float *simplexFractal2Dmaker(int &seed, int octave, float frequency,
-                                    std::pair<size_t, size_t> size) {
-  std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
-  float *noise;
-
-  noiseGenerator->SetSeed(seed);
-
-  noiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::SimplexFractal);
-
-  noiseGenerator->SetFractalOctaves(octave);
-  noiseGenerator->SetFrequency(frequency);
-
-  noise = FastNoiseSIMD::GetEmptySet(size.first * size.second);
-  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, size.first, size.second, 1);
-
-  return noise;
-}
 
 void makeTunnels(WorldGenContext &ctx) {
   const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h);

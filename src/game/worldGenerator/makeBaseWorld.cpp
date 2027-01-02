@@ -1,31 +1,8 @@
-#include "blocks.hpp"
-#include <cstdint>
+#include <blocks.hpp>
 #include <worldGenerator/makeBaseWorld.hpp>
+#include <noiseUtils.hpp>
 
 #include <algorithm>
-#include <memory>
-#include <FastNoiseSIMD.h>
-
-static float *simplexFractal1Dmaker(int &seed, int octave, float frequency, size_t w) {
-  std::unique_ptr<FastNoiseSIMD> noiseGenerator(FastNoiseSIMD::NewFastNoiseSIMD());
-  float *noise;
-
-  noiseGenerator->SetSeed(seed);
-
-  noiseGenerator->SetNoiseType(FastNoiseSIMD::NoiseType::SimplexFractal);
-
-  noiseGenerator->SetFractalOctaves(octave);
-  noiseGenerator->SetFrequency(frequency);
-
-  noise = FastNoiseSIMD::GetEmptySet(w);
-  noiseGenerator->FillNoiseSet(noise, 0, 0, 0, w, 1, 1);
-
-  // convert the range from [-1, 1] to [0, 1]
-  for (int i = 0; i < w; i++)
-    noise[i] = (noise[i] + 1) / 2;
-
-  return noise;
-}
 
 static float smoothstep(float a, float b, float v) {
   float t = std::clamp((v - a) / (b - a), 0.0f, 1.0f);
