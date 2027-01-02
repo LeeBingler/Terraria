@@ -1,8 +1,8 @@
-#include "worldGenerator/worldGenerator.hpp"
 #include <worldGenerator/makeBiome.hpp>
 #include <mapGame.hpp>
 #include <randomGen.hpp>
 #include <blocks.hpp>
+#include <noiseUtils.hpp>
 
 #include <algorithm>
 
@@ -49,33 +49,53 @@ void makeSnowBiome(WorldGenContext &ctx) {
   const int maxSizeBiome = ctx.map.w / 5;
   const int minSizeBiome = ctx.map.w / 8;
 
-  int startSnow = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
-  int endSnow = startSnow + getRandomInt(rng, minSizeBiome, maxSizeBiome);
+  const int startSnow = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
+  const int endSnow =
+      std::min(startSnow + getRandomInt(rng, minSizeBiome, maxSizeBiome), ctx.map.w);
 
-  if (endSnow > ctx.map.w)
-    endSnow = ctx.map.w;
+  const int snowStoneEnd = ctx.map.h - startY;
+  constexpr int sideWobble = 15;
+  constexpr int bottomWobble = 20;
 
-  const int midSnow = (startSnow + endSnow) / 2;
-  const int midWidthSnow = (endSnow - startSnow) / 2;
-  const int desertStoneEnd = (endSnow - startSnow) + startY;
+  // Generate noise
+  float *rightNoise = simplexFractal1Dmaker(ctx.seed, 2, 0.03f, ctx.map.h);
+  ctx.nextSeed();
+  float *leftNoise = simplexFractal1Dmaker(ctx.seed, 2, 0.05f, ctx.map.h);
+  ctx.nextSeed();
+  float *bottomNoise = simplexFractal1Dmaker(ctx.seed, 3, 1.f, ctx.map.w);
 
-  int distFromCenter;
-  float desertDistance;
-  int triangleStoneY;
+  // convert the range from [-1, 1] to [0, 1]
+  for (int i = 0; i < ctx.map.h; i++) {
+    rightNoise[i] = (rightNoise[i] + 1) / 2;
+    leftNoise[i] = (leftNoise[i] + 1) / 2;
+  }
 
-  for (int x = startSnow; x < endSnow; x++) {
-    distFromCenter = std::abs(x - midSnow);
-    desertDistance = std::pow(1 - distFromCenter / float(midWidthSnow), 0.5f);
-    triangleStoneY = startY + desertDistance * desertStoneEnd;
+  for (int i = 0; i < ctx.map.w; i++)
+    bottomNoise[i] = (bottomNoise[i] + 1) / 2;
 
-    for (int y = 0; y < ctx.map.h; y++) {
-      Block *b = &(ctx.map.getBlockUnsafe(x, y));
+  for (int y = ctx.grassHeight; y < snowStoneEnd; y++) {
+    const int stonePadding = (y - ctx.grassHeight) / 2;
+    const int startX =
+        std::clamp((int)(startSnow - stonePadding - rightNoise[y] * sideWobble), 0, ctx.map.w);
+    const int endX =
+        std::clamp((int)(endSnow + stonePadding + leftNoise[y] * sideWobble), 0, ctx.map.w);
 
-      if (b->type == Block::grassBlock || b->type == Block::dirt)
-        b->type = getRandomChance(rng, 0.02f) ? Block::snowBlueRuby : Block::snow;
+    for (int x = startX; x < endX; x++) {
+      const int bottom = snowStoneEnd - bottomNoise[x] * bottomWobble;
+      if (y >= bottom)
+        continue;
 
-      if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
-        b->type = Block::ice;
+      Block &b = ctx.map.getBlockUnsafe(x, y);
+
+      if (b.type == Block::grassBlock || b.type == Block::dirt)
+        b.type = getRandomChance(rng, 0.02f) ? Block::snowBlueRuby : Block::snow;
+
+      else if (b.type == Block::stone)
+        b.type = Block::ice;
     }
   }
+
+  FastNoiseSIMD::FreeNoiseSet(leftNoise);
+  FastNoiseSIMD::FreeNoiseSet(rightNoise);
+  FastNoiseSIMD::FreeNoiseSet(bottomNoise);
 }
