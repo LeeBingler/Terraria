@@ -48,7 +48,7 @@ void makeSnowBiome(WorldGenContext &ctx) {
   const int endSnow =
       std::min(startSnow + getRandomInt(rng, minSizeBiome, maxSizeBiome), ctx.map.w);
 
-  const int snowStoneEnd = ctx.map.h - startY;
+  const int snowStoneEnd = startY + (ctx.map.h - startY) / 2;
   constexpr int sideWobble = 15;
   constexpr int bottomWobble = 20;
 
