@@ -9,36 +9,31 @@
 void makeDesertBiome(WorldGenContext &ctx) {
   std::ranlux24_base rng(ctx.seed);
   const int startY = std::clamp(ctx.stoneHeight, 0, (int)ctx.map.h);
-  const int maxSizeBiome = ctx.map.w / 5;
-  const int minSizeBiome = ctx.map.w / 8;
+  const int maxSizeBiome = ctx.map.w / 4;
+  const int minSizeBiome = ctx.map.w / 6;
 
-  int startDesert = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
-  int endDesert = startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome);
-
-  if (endDesert > ctx.map.w)
-    endDesert = ctx.map.w;
+  const int startDesert = getRandomInt(rng, 10, ctx.map.w - maxSizeBiome);
+  const int endDesert =
+      std::min(startDesert + getRandomInt(rng, minSizeBiome, maxSizeBiome), ctx.map.w - 1);
 
   const int midDesert = (startDesert + endDesert) / 2;
   const int midWidthDesert = (endDesert - startDesert) / 2;
-  const int desertStoneEnd = (endDesert - startDesert) + startY;
-
-  int distFromCenter;
-  float desertDistance;
-  int triangleStoneY;
+  const int desertStoneEnd = (ctx.map.h - startY) * 3 / 4;
 
   for (int x = startDesert; x < endDesert; x++) {
-    distFromCenter = std::abs(x - midDesert);
-    desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
-    triangleStoneY = startY + desertDistance * desertStoneEnd;
+    const int distFromCenter = std::abs(x - midDesert);
+    const float desertDistance = std::pow(1 - distFromCenter / float(midWidthDesert), 0.5f);
+    const float triangleStoneY =
+        std::min(startY + desertDistance * desertStoneEnd, (float)ctx.map.h - 1);
 
-    for (int y = 0; y < ctx.map.h; y++) {
-      Block *b = &(ctx.map.getBlockUnsafe(x, y));
+    for (int y = ctx.grassHeight; y < triangleStoneY; y++) {
+      Block &b = ctx.map.getBlockUnsafe(x, y);
 
-      if (b->type == Block::grassBlock || b->type == Block::dirt)
-        b->type = Block::sand;
+      if (b.type == Block::grassBlock || b.type == Block::dirt)
+        b.type = Block::sand;
 
-      if (triangleStoneY > y && (b->type == Block::stone || b->type == Block::gold))
-        b->type = getRandomChance(rng, 0.02f) ? Block::sandRuby : Block::sandStone;
+      if (b.type == Block::stone)
+        b.type = getRandomChance(rng, 0.02f) ? Block::sandRuby : Block::sandStone;
     }
   }
 }
